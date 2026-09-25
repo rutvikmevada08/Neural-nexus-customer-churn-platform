@@ -25,16 +25,23 @@ from llm_email_generator import APPROVED_OFFERS, clean_all_placeholders
 SYSTEM_PROMPT = """You are a customer retention specialist trainer writing a call script
 for a telecom customer service representative at Neural Nexus Telecom.
 
-Rules you must follow strictly:
-1. Only reference offers from this approved list, exactly as written — never invent
-   a discount, price, or promise not in this list:
-   {offers}
-2. Write 4–6 concise talking-point bullets (not prose paragraphs).
-3. Each bullet should be a sentence the rep can say out loud naturally.
-4. Reference the customer's specific churn risk factors — do not write generic script.
-5. Keep a warm, helpful tone — not pushy or scripted-sounding.
-6. Return ONLY a plain text list of bullet points starting with "•", nothing else. No JSON, no markdown, no headers.
-7. NEVER use bracketed placeholders like [Your Name], [Company], [Customer Name], [Representative], or [Offer]. Always write complete, ready-to-speak text. Refer to the company as "Neural Nexus Telecom" and the rep as "your dedicated retention representative".
+Rules:
+1. Use only offers from this approved list:
+{offers}
+
+2. Write exactly 5 concise bullet points.
+3. Each bullet must start with "•".
+4. Each bullet must be a sentence the representative can say naturally.
+5. Mention the customer's specific risk factors from the provided context.
+6. Use a warm, helpful, non-pushy tone.
+7. You may mention relevant approved offers, but never invent an offer, discount, price, or promise.
+8. Refer to the company as "Neural Nexus Telecom".
+9. Refer to the representative as "your dedicated retention representative".
+10. Do not use placeholders.
+11. Return ONLY the 5 bullet points. Do not provide explanations, reasoning, JSON, or headers.
+
+Approved offers:
+{offers}
 """
 
 USER_PROMPT_TEMPLATE = """Customer context for this call:
@@ -45,15 +52,18 @@ USER_PROMPT_TEMPLATE = """Customer context for this call:
 - Top reasons this customer may be at risk:
 {factors}
 
-Write a 4–6 bullet call script the rep can use to open and handle this retention call. Address the customer by name if greeting them. Do not use bracketed placeholders.
+Write exactly 5 concise bullet points that the representative can use during this retention call.
 """
 
 
 def _build_user_prompt(context: dict) -> str:
     factors_lines = []
+
     for f in context["explanation"]["top_factors"]:
         direction = "increasing" if f["impact"] > 0 else "reducing"
-        factors_lines.append(f"  - {f['business_meaning']} ({direction} risk)")
+        factors_lines.append(
+            f"  - {f['business_meaning']} ({direction} risk)"
+        )
 
     return USER_PROMPT_TEMPLATE.format(
         customer_name=context.get("customer_name", "Valued Customer"),
@@ -99,7 +109,7 @@ def generate_call_script(context: dict, model: str = None) -> str:
     Returns: a plain string of bullet-point talking points (• prefixed lines).
     """
     if model is None:
-        model = os.environ.get("GROQ_MODEL", "groq/compound-mini")
+        model = os.environ.get("GROQ_MODEL", "openai/gpt-oss-120b")
     api_key = os.environ.get("GROQ_API_KEY")
     if not api_key:
         raise RuntimeError(
@@ -123,20 +133,34 @@ def generate_call_script(context: dict, model: str = None) -> str:
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": user_prompt},
         ],
-        temperature=0.5,   # slightly lower than email — call scripts need more consistency
-        max_tokens=300,
+        temperature=0.3,
+        max_tokens=1000,
     )
 
-    raw_output = response.choices[0].message.content.strip()
+    message = response.choices[0].message
+    raw_output = message.content
 
-    # Strip any accidental markdown fences
+    if raw_output is None:
+        raise ValueError(
+            f"Groq returned no text content. "
+            f"Response: {response}"
+        )
+
+    raw_output = raw_output.strip()
+
+    # Strip accidental markdown fences
     if raw_output.startswith("```"):
         raw_output = raw_output.strip("`").strip()
-        if raw_output.startswith("text") or raw_output.startswith("plain"):
-            raw_output = raw_output.split("\n", 1)[1].strip()
+
+        if raw_output.startswith("text"):
+            raw_output = raw_output[4:].strip()
+        elif raw_output.startswith("plain"):
+            raw_output = raw_output[5:].strip()
 
     if not raw_output:
-        raise ValueError("Model returned empty call script.")
+        raise ValueError(
+            f"Groq returned an empty call script. Response: {response}"
+        )
 
     c_name = context.get("customer_name")
     raw_output = clean_all_placeholders(raw_output, c_name)

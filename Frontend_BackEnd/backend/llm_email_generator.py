@@ -121,7 +121,7 @@ def generate_retention_email(context: dict, model: str = None) -> dict:
     Returns: {"subject": str, "body": str}
     """
     if model is None:
-        model = os.environ.get("GROQ_MODEL", "groq/compound-mini")
+        model = os.environ.get("GROQ_MODEL", "openai/gpt-oss-120b")
     api_key = os.environ.get("GROQ_API_KEY")
     if not api_key:
         raise RuntimeError(
@@ -145,23 +145,29 @@ def generate_retention_email(context: dict, model: str = None) -> dict:
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": user_prompt},
         ],
-        temperature=0.7,  # some warmth/variation, but not wildly creative
-        max_tokens=300,
+        temperature=0.5,
+        max_tokens=500,
     )
 
     raw_output = response.choices[0].message.content.strip()
-
-    # Basic guardrail: model was told to return only JSON. Strip accidental
-    # markdown fences if the model adds them anyway (common LLM quirk).
+    if not raw_output:
+        raise ValueError("Groq returned an empty response.")
+    # Remove accidental markdown code fences
     if raw_output.startswith("```"):
-        raw_output = raw_output.strip("`")
+        raw_output = raw_output.strip("`").strip()
+
         if raw_output.startswith("json"):
             raw_output = raw_output[4:].strip()
 
     try:
         email = json.loads(raw_output)
     except json.JSONDecodeError:
-        raise ValueError(f"Model did not return valid JSON. Raw output:\n{raw_output}")
+        raise ValueError(
+            f"Model did not return valid JSON. Raw output:\n{raw_output}"
+        )
+    
+    # except json.JSONDecodeError:
+    #     raise ValueError(f"Model did not return valid JSON. Raw output:\n{raw_output}")
 
     if "subject" not in email or "body" not in email:
         raise ValueError(f"Model JSON missing required keys. Got: {email}")

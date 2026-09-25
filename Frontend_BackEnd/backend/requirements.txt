@@ -1,5 +1,15 @@
 fastapi
-uvicorn[standard]
+uvicorn
 sqlalchemy
 python-dotenv
 openai
+
+numpy
+pandas
+scikit-learn
+xgboost
+joblib
+shap
+torch
+
+pydantic

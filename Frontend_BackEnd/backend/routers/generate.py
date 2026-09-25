@@ -119,7 +119,7 @@ def generate_executive_insight_endpoint(body: dict):
     if not api_key:
         raise HTTPException(status_code=503, detail="GROQ_API_KEY environment variable not set.")
 
-    model = os.environ.get("GROQ_MODEL", "groq/compound-mini")
+    model = os.environ.get("GROQ_MODEL", "openai/gpt-oss-120b")
     client = OpenAI(api_key=api_key, base_url="https://api.groq.com/openai/v1")
 
     total = body.get("total", 10000)
