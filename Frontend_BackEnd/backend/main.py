@@ -53,9 +53,19 @@ async def validation_exception_handler(request, exc: RequestValidationError):
 # ─── CORS ─────────────────────────────────────────────────────────────────────
 # Locked to the Vite dev server only. Do NOT widen to "*" — that would expose
 # the API to any origin once deployed.
+frontend_url = os.environ.get("FRONTEND_URL", "").strip()
+
+allowed_origins = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+]
+
+if frontend_url:
+    allowed_origins.append(frontend_url)
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_origins=allowed_origins,
     allow_credentials=True,
     allow_methods=["GET", "POST", "PATCH"],
     allow_headers=["*"],
