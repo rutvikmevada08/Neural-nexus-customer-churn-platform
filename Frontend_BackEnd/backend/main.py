@@ -18,12 +18,33 @@ from dotenv import load_dotenv
 
 # Load .env file (GROQ_API_KEY lives here — never committed to git)
 load_dotenv()
-
-from database import engine, Base
+from database import engine, Base, SessionLocal
 from routers import customers, generate
 
 # Create all tables defined in models.py if they don't exist yet
 Base.metadata.create_all(bind=engine)
+from db_models import Customer
+
+
+def ensure_database_seeded():
+    db = SessionLocal()
+    try:
+        customer_count = db.query(Customer).count()
+
+        if customer_count == 0:
+            print("No customers found. Automatically seeding demo data...")
+            from seed import seed
+            seed(10000)
+            print("Automatic database seeding completed.")
+        else:
+            print(f"Database already contains {customer_count:,} customers.")
+    except Exception as e:
+        print(f"Database seeding failed: {e}")
+    finally:
+        db.close()
+
+
+ensure_database_seeded()
 
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
