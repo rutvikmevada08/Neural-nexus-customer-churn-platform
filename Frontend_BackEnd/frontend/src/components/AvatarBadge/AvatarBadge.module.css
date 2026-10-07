@@ -1,12 +1,1 @@
-.avatar {
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: white;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
-  flex-shrink: 0;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-}
+.avatar { display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--surface-sunk); color: var(--ink-2); font-weight: 500; flex-shrink: 0; letter-spacing: 0.02em; user-select: none; }

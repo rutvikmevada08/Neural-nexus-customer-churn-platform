@@ -1,0 +1,14 @@
+.shell { min-height: 100vh; }
+.body { margin-left: var(--sidebar-w); min-width: 0; }
+.main { max-width: 1360px; margin: 0 auto; padding: 28px 32px 48px; display: flex; flex-direction: column; gap: 24px; }
+.topbar { display: none; }
+.scrim { position: fixed; inset: 0; background: rgba(16, 24, 40, 0.4); z-index: 30; }
+
+@media (max-width: 860px) {
+  .body { margin-left: 0; }
+  .topbar { display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 12px; background: var(--surface); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 20; color: var(--primary); }
+  .topTitle { font-weight: 600; color: var(--ink); }
+  .menuBtn { width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; background: none; border: none; border-radius: var(--r-md); color: var(--ink); }
+  .menuBtn:hover { background: var(--surface-sunk); }
+  .main { padding: 20px 16px 40px; gap: 20px; }
+}

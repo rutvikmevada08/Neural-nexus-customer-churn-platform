@@ -1,32 +1,13 @@
-"""
-model_loader.py
-----------------
-Loads existing trained artifacts only. Never trains, never fits, never
-writes a model file. Models are cached as process-wide singletons so
-FastAPI doesn't reload them on every request.
-
-Supported model keys: "xgboost", "mlp".
-"logistic" is intentionally NOT here — no logistic.pkl exists in the
-project (verified: absent from disk and from git history). Calling
-get_model("logistic") raises ModelNotSupportedError rather than silently
-returning nothing or fabricating a model.
-"""
-
 import pickle
 import sys
 from functools import lru_cache
-
 import config
 from utils.exceptions import ModelArtifactNotFoundError, ModelNotSupportedError
-
-
 # --------------------------------------------------------------------------- #
 # XGBoost
 # --------------------------------------------------------------------------- #
-
 @lru_cache(maxsize=1)
 def load_xgboost_model():
-    """Loads the uploaded xgboost.pkl. Raises clearly if it isn't there."""
     path = config.XGBOOST_MODEL_PATH
     if not path.exists():
         raise ModelArtifactNotFoundError("XGBoost model", path)
@@ -44,15 +25,7 @@ def load_xgboost_model():
 
 @lru_cache(maxsize=1)
 def load_mlp_model():
-    """
-    Loads Deep_Learning/models/best_model.pt (the project's real "mlp.pt")
-    and reconstructs the exact architecture recorded in the checkpoint
-    ("ChurnMLP" or "ChurnMLPImproved"), matching Deep_Learning/scripts/
-    predict.py::load_model() exactly so behaviour can't drift between the
-    training project and this SHAP layer.
-    """
     import torch
-
     path = config.MLP_MODEL_PATH
     if not path.exists():
         raise ModelArtifactNotFoundError("MLP model", path)

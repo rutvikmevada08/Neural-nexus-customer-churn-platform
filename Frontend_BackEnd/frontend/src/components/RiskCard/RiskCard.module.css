@@ -1,100 +1,21 @@
-.card {
-  padding: var(--gap-lg);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--gap-md);
-}
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: var(--shadow-sm); padding: 20px 24px 14px; }
+.headline { display: flex; align-items: center; gap: 18px; margin-bottom: 22px; }
+.pct { font-size: 3rem; font-weight: 600; line-height: 1; letter-spacing: -0.02em; }
+.verdict { display: flex; flex-direction: column; gap: 2px; }
+.caption { font-size: 0.95rem; color: var(--ink-2); }
+.tier { font-size: 1.05rem; font-weight: 600; }
+.high { color: var(--high); }
+.medium { color: var(--medium); }
+.low { color: var(--low); }
 
-.title {
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--clr-text-muted);
-  align-self: flex-start;
-}
-
-/* ── Half-circle gauge ── */
-.gaugeWrap { display: flex; justify-content: center; }
-
-.gaugeOuter {
-  position: relative;
-  width: 160px;
-  height: 80px; /* half of width — top half of circle */
-  overflow: hidden;
-}
-
-/* Grey background track */
-.gaugeOuter::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: 80px 80px 0 0;
-  background: var(--clr-border);
-}
-
-/* Coloured fill — rotates based on percentage */
-.gaugeFill {
-  position: absolute;
-  inset: 0;
-  border-radius: 80px 80px 0 0;
-  transform-origin: center bottom;
-  transform: rotate(calc(var(--deg, 0deg) - 180deg));
-  transition: transform 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-.gaugeFill.high   { background: var(--clr-high); }
-.gaugeFill.medium { background: var(--clr-medium); }
-.gaugeFill.low    { background: var(--clr-low); }
-
-/* White inner circle to create the "donut" effect */
-.gaugeInner {
-  position: absolute;
-  bottom: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 116px;
-  height: 58px;
-  background: var(--clr-surface);
-  border-radius: 58px 58px 0 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-  padding-bottom: 6px;
-}
-
-.pct {
-  font-size: 1.55rem;
-  font-weight: 700;
-  line-height: 1;
-  margin-top: 10px;
-  margin-bottom: 3px;
-}
-.pct.high   { color: var(--clr-high); }
-.pct.medium { color: var(--clr-medium); }
-.pct.low    { color: var(--clr-low); }
-
-.pctLabel {
-  font-size: 0.62rem;
-  color: var(--clr-text-muted);
-  letter-spacing: 0.04em;
-}
-
-/* ── Tier badge ── */
-.tierBadge {
-  display: inline-flex;
-  align-items: center;
-  padding: 5px 16px;
-  border-radius: 999px;
-  font-size: 0.8rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  margin-top: 6px;
-}
-
-.tierBadge.high   { background: var(--clr-high-bg);   color: var(--clr-high);   border: 1px solid rgba(239,68,68,.3); }
-.tierBadge.medium { background: var(--clr-medium-bg); color: var(--clr-medium); border: 1px solid rgba(245,158,11,.3); }
-.tierBadge.low    { background: var(--clr-low-bg);    color: var(--clr-low);    border: 1px solid rgba(16,185,129,.3); }
+.scale { position: relative; padding-bottom: 6px; }
+.zones { display: flex; height: 8px; gap: 2px; }
+.zones span { border-radius: 4px; }
+.zones span:nth-child(1) { background: #BFE6D3; }
+.zones span:nth-child(2) { background: #F5D49A; }
+.zones span:nth-child(3) { background: #F0B3AB; }
+.marker { position: absolute; top: -4px; width: 4px; height: 16px; background: var(--ink); transform: translateX(-50%); border-radius: 2px; box-shadow: 0 0 0 2px var(--surface); }
+.ticks { position: relative; height: 18px; margin-top: 6px; font-size: 0.75rem; color: var(--ink-3); }
+.ticks span { position: absolute; white-space: nowrap; }
+.ticks span:nth-child(2) { transform: translateX(-4px); }
+@media (max-width: 560px) { .ticks span:nth-child(2) { display: none; } .pct { font-size: 2.5rem; } }

@@ -1,16 +1,1 @@
-.logoContainer {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  transition: transform var(--transition), filter var(--transition);
-}
-
-.logoContainer:hover {
-  transform: scale(1.05);
-  filter: drop-shadow(0 0 8px rgba(99, 102, 241, 0.45));
-}
-
-.svgIcon {
-  display: block;
-}
+.mark { display: inline-flex; align-items: center; justify-content: center; color: var(--ink); flex-shrink: 0; }

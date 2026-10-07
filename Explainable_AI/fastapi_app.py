@@ -1,24 +1,6 @@
-"""
-fastapi_app.py
----------------
-Example of importing this module directly into FastAPI, per the project
-requirement. Not wired into Frontend_BackEnd/ automatically (that folder
-currently only has a README — no existing FastAPI app to attach to), but
-this shows exactly how to do it once one exists: mount this router, or
-copy the two route functions into the real app.
-
-    GET  /explain/global?model=xgboost
-    POST /explain/local   {"model": "xgboost", "customer_index": 17}
-
-Run standalone for local testing:
-    uvicorn fastapi_app:app --reload
-"""
-
 from typing import Optional
-
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
-
 from analysis.global_explanation import get_global_feature_importance
 from analysis.local_explanation import explain_prediction
 from utils.exceptions import ShapLayerError

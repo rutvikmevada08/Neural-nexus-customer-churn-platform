@@ -1,24 +1,15 @@
-.badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 3px 10px;
-  border-radius: 999px;
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
+.tag { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; font-size: 0.78rem; font-weight: 500; border-radius: var(--r-sm); border: 1px solid transparent; white-space: nowrap; }
+.high { color: var(--high); background: var(--high-bg); border-color: var(--high-line); }
+.medium { color: var(--medium); background: var(--medium-bg); border-color: var(--medium-line); }
+.low { color: var(--low); background: var(--low-bg); border-color: var(--low-line); }
 
-/* Risk tier */
-.high   { background: var(--clr-high-bg);   color: var(--clr-high);   border: 1px solid rgba(239,68,68,.25); }
-.medium { background: var(--clr-medium-bg); color: var(--clr-medium); border: 1px solid rgba(245,158,11,.25); }
-.low    { background: var(--clr-low-bg);    color: var(--clr-low);    border: 1px solid rgba(16,185,129,.25); }
-
-/* Retention status */
-.notContacted  { background: rgba(107,114,128,.12); color: var(--clr-not-contacted);  border: 1px solid rgba(107,114,128,.25); }
-.emailSent     { background: rgba(59,130,246,.12);  color: var(--clr-email-sent);     border: 1px solid rgba(59,130,246,.25); }
-.callScheduled { background: rgba(139,92,246,.12);  color: var(--clr-call-scheduled); border: 1px solid rgba(139,92,246,.25); }
-.resolved      { background: var(--clr-low-bg);     color: var(--clr-resolved);       border: 1px solid rgba(16,185,129,.25); }
-
-.unknown { color: var(--clr-text-muted); font-size: 0.8rem; }
+.status { display: inline-flex; align-items: center; gap: 7px; font-size: 0.867rem; white-space: nowrap; color: var(--ink); }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ink-3); flex-shrink: 0; }
+.notContacted { color: var(--ink-2); }
+.notContacted .dot { background: transparent; box-shadow: inset 0 0 0 1.5px var(--ink-3); }
+.attention { color: var(--high); font-weight: 500; }
+.attention .dot { background: var(--high); box-shadow: none; }
+.contacted .dot { background: var(--primary); }
+.inProgress .dot { background: transparent; box-shadow: inset 0 0 0 2px var(--primary); }
+.resolved .dot { background: var(--low); }
+.unknown { font-size: 0.867rem; color: var(--ink-3); }

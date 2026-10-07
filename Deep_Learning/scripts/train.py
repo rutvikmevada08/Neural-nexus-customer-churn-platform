@@ -211,7 +211,7 @@ def train_model(model, train_loader, val_loader, config: Config, device,
     # that unpacks `model, history, best_epoch, best_val_loss = train_model(...)`
     # keeps working unmodified.
     #
-    # NOTE: optimizer_state_dict reflects the optimizer's state as of the LAST
+    # optimizer_state_dict reflects the optimizer's state as of the LAST
     # epoch trained (not literally re-created at the best epoch's exact step,
     # which isn't tracked to avoid a deepcopy of Adam's momentum buffers on
     # every improving epoch). It's saved for "resume training" purposes, not

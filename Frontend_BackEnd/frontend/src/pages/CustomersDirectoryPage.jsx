@@ -1,97 +1,89 @@
-import { useEffect, useState, useCallback, useMemo } from "react";
-import { UserPlus, Search, Download, X, Filter, ChevronLeft, ChevronRight } from "lucide-react";
-import { listCustomers } from "../api/client";
+import { useMemo, useState } from "react";
+import { UserPlus, Search, Download, SearchX, Users, X } from "lucide-react";
+import AppShell from "../components/AppShell/AppShell";
+import PageHeader from "../components/PageHeader/PageHeader";
 import CRMTable from "../components/CRMTable/CRMTable";
-import Sidebar from "../components/Sidebar/Sidebar";
-import AIInsightPanel from "../components/AIInsightPanel/AIInsightPanel";
 import ErrorBanner from "../components/ErrorBanner/ErrorBanner";
+import EmptyState from "../components/EmptyState/EmptyState";
+import Pagination from "../components/Pagination/Pagination";
 import { TableSkeleton } from "../components/Skeleton/Skeleton";
 import AddCustomerModal from "../components/AddCustomerModal/AddCustomerModal";
 import { useToast } from "../components/Toast/ToastContext";
-import styles from "./CustomersDirectoryPage.module.css";
+import useCustomers from "../hooks/useCustomers";
+import useTableControls from "../hooks/useTableControls";
+import { STATUS_OPTIONS } from "../utils/customers";
+import styles from "./Page.module.css";
+import tabStyles from "./StatusTabs.module.css";
 
 const PAGE_SIZE = 25;
+const OPEN_STATUSES = ["not_contacted", "email_sent", "call_scheduled"];
 
-export default function CustomersDirectoryPage({ onSelectCustomer, onNavigate }) {
-  const [customers, setCustomers] = useState([]);
-  const [loading, setLoading]     = useState(true);
-  const [error, setError]         = useState(null);
-  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+const COPY = {
+  customers: {
+    tab: "customers",
+    title: "Customers",
+    description: "Search every customer, filter by risk, segment or status, and open a record to see why they may leave.",
+  },
+  retention: {
+    tab: "retention",
+    title: "Retention",
+    description: "Track outreach for customers at risk, from first contact through to a retained customer.",
+  },
+};
+
+/**
+ * Customer list. mode="customers" is the full directory; mode="retention" is the same list
+ * organised by retention status, with open work shown first.
+ */
+export default function CustomersDirectoryPage({ mode = "customers", onSelectCustomer, onNavigate }) {
+  const copy = COPY[mode];
+  const isRetention = mode === "retention";
+  const { customers, loading, error, refresh, replaceCustomer, ready } = useCustomers();
   const { addToast } = useToast();
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
 
-  // Multi-Filter States
   const [searchTerm, setSearchTerm] = useState("");
   const [riskFilter, setRiskFilter] = useState("All");
   const [segmentFilter, setSegmentFilter] = useState("All");
-  const [statusFilter, setStatusFilter] = useState("All");
-  const [currentPage, setCurrentPage] = useState(1);
+  const [statusFilter, setStatusFilter] = useState(isRetention ? "open" : "All");
 
-  const fetchCustomers = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const data = await listCustomers();
-      setCustomers(data);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => { fetchCustomers(); }, [fetchCustomers]);
-
-  const handleStatusChanged = useCallback((updated) => {
-    setCustomers((prev) =>
-      prev.map((c) => (c.customer_id === updated.customer_id ? updated : c))
-    );
-  }, []);
-
-  // Dynamic list of unique segment names
   const availableSegments = useMemo(() => {
     const set = new Set();
-    customers.forEach((c) => {
-      if (c.segment_name) set.add(c.segment_name);
-    });
+    customers.forEach((c) => { if (c.segment_name) set.add(c.segment_name); });
     return Array.from(set).sort();
   }, [customers]);
 
-  // Apply multi-filter matching
-  const filteredCustomers = useMemo(() => {
-    return customers.filter((c) => {
-      const matchesSearch =
-        c.customer_id.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        c.name.toLowerCase().includes(searchTerm.toLowerCase());
-      const matchesRisk =
-        riskFilter === "All" || c.risk_tier.toLowerCase() === riskFilter.toLowerCase();
-      const matchesSegment =
-        segmentFilter === "All" || c.segment_name === segmentFilter;
-      const matchesStatus =
-        statusFilter === "All" || c.retention_status === statusFilter;
+  const statusCounts = useMemo(() => {
+    const counts = { open: 0 };
+    customers.forEach((c) => {
+      counts[c.retention_status] = (counts[c.retention_status] || 0) + 1;
+      if (OPEN_STATUSES.includes(c.retention_status)) counts.open += 1;
+    });
+    return counts;
+  }, [customers]);
 
+  const filtered = useMemo(() => {
+    const q = searchTerm.toLowerCase();
+    return customers.filter((c) => {
+      const matchesSearch = c.customer_id.toLowerCase().includes(q) || c.name.toLowerCase().includes(q);
+      const matchesRisk = riskFilter === "All" || c.risk_tier.toLowerCase() === riskFilter.toLowerCase();
+      const matchesSegment = segmentFilter === "All" || c.segment_name === segmentFilter;
+      const matchesStatus =
+        statusFilter === "All" ||
+        (statusFilter === "open" ? OPEN_STATUSES.includes(c.retention_status) : c.retention_status === statusFilter);
       return matchesSearch && matchesRisk && matchesSegment && matchesStatus;
     });
   }, [customers, searchTerm, riskFilter, segmentFilter, statusFilter]);
 
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [searchTerm, riskFilter, segmentFilter, statusFilter]);
+  const table = useTableControls(filtered, PAGE_SIZE, [searchTerm, riskFilter, segmentFilter, statusFilter]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredCustomers.length / PAGE_SIZE));
-  const paginatedCustomers = useMemo(() => {
-    const start = (currentPage - 1) * PAGE_SIZE;
-    return filteredCustomers.slice(start, start + PAGE_SIZE);
-  }, [filteredCustomers, currentPage]);
-
-  // Export filtered dataset to CSV
   const handleExportCSV = () => {
-    if (filteredCustomers.length === 0) {
-      addToast("No customer data available to export.", "error");
+    if (filtered.length === 0) {
+      addToast("There are no customers to export with the current filters.", "error");
       return;
     }
-
     const headers = ["Customer ID", "Name", "Risk Tier", "Churn Probability", "Segment Name", "Retention Status", "Last Contacted At"];
-    const rows = filteredCustomers.map((c) => [
+    const rows = filtered.map((c) => [
       c.customer_id,
       `"${c.name}"`,
       c.risk_tier,
@@ -100,7 +92,6 @@ export default function CustomersDirectoryPage({ onSelectCustomer, onNavigate })
       c.retention_status,
       c.last_contacted_at || "Not Contacted",
     ]);
-
     const csvContent = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
     const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
@@ -110,173 +101,156 @@ export default function CustomersDirectoryPage({ onSelectCustomer, onNavigate })
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-
-    addToast(`Exported ${filteredCustomers.length.toLocaleString()} customer records to CSV!`, "success");
+    addToast(`Exported ${filtered.length.toLocaleString()} customers to CSV.`, "success");
   };
 
+  const defaultStatus = isRetention ? "open" : "All";
+  const filtersActive = searchTerm || riskFilter !== "All" || segmentFilter !== "All" || statusFilter !== defaultStatus;
+  const clearFilters = () => {
+    setSearchTerm(""); setRiskFilter("All"); setSegmentFilter("All"); setStatusFilter(defaultStatus);
+  };
+
+  const tabs = [
+    ["open", "Open", statusCounts.open || 0],
+    ...STATUS_OPTIONS.map(([value, label]) => [value, label, statusCounts[value] || 0]),
+  ];
+
   return (
-    <div className={styles.dashboardContainer}>
-      <Sidebar activeTab="customers" onTabSelect={onNavigate} />
-
-      <div className={styles.mainContent}>
-        {/* Header */}
-        <header className={styles.header}>
-          <div>
-            <h1 className={styles.title}>All Customers</h1>
-            <p className={styles.subtitle}>
-              {customers.length.toLocaleString()} customer directory across all risk tiers and segments
-            </p>
-          </div>
-          <div className={styles.actionGroup}>
-            <button className={styles.exportBtn} onClick={handleExportCSV}>
-              <Download size={15} style={{ marginRight: 6 }} /> Export CSV
+    <AppShell activeTab={copy.tab} onNavigate={onNavigate}>
+      <PageHeader
+        title={copy.title}
+        description={copy.description}
+        actions={
+          <>
+            <button className="btn" onClick={handleExportCSV}>
+              <Download size={16} /> Export CSV
             </button>
-            <button className={styles.addCustomerBtn} onClick={() => setIsAddModalOpen(true)}>
-              <UserPlus size={16} style={{ marginRight: 6 }} /> Add New Customer
+            <button className="btn btnPrimary" onClick={() => setIsAddModalOpen(true)}>
+              <UserPlus size={16} /> Add customer
             </button>
+          </>
+        }
+      />
+
+      <AddCustomerModal
+        isOpen={isAddModalOpen}
+        onClose={() => setIsAddModalOpen(false)}
+        onSuccess={async (newCustomerId) => {
+          setIsAddModalOpen(false);
+          await refresh();
+          onSelectCustomer(newCustomerId);
+        }}
+      />
+
+      <section className={styles.panel}>
+        {isRetention && ready && customers.length > 0 && (
+          <div className={tabStyles.tabs} role="tablist" aria-label="Retention status">
+            {tabs.map(([value, label, count]) => (
+              <button
+                key={value}
+                role="tab"
+                aria-selected={statusFilter === value}
+                className={`${tabStyles.tab} ${statusFilter === value ? tabStyles.tabActive : ""}`}
+                onClick={() => setStatusFilter(value)}
+              >
+                {label} <span className={tabStyles.count}>{count.toLocaleString()}</span>
+              </button>
+            ))}
           </div>
-        </header>
+        )}
 
-        <AddCustomerModal
-          isOpen={isAddModalOpen}
-          onClose={() => setIsAddModalOpen(false)}
-          onSuccess={async (newCustomerId) => {
-            setIsAddModalOpen(false);
-            await fetchCustomers();
-            onSelectCustomer(newCustomerId);
-          }}
-        />
-
-        {/* Multi-Filters Controls Bar */}
-        {!loading && !error && (
-          <div className={styles.controlsBar}>
-            <div className={styles.searchGroup}>
-              <span className={styles.searchIcon}>
-                <Search size={15} />
-              </span>
+        {ready && customers.length > 0 && (
+          <div className={styles.toolbar}>
+            <div className={styles.search}>
+              <span className={styles.searchIcon}><Search size={14} /></span>
               <input
                 type="text"
-                placeholder="Search by Customer ID or Name..."
+                placeholder="Search by name or customer ID"
+                aria-label="Search customers"
                 className={styles.searchInput}
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
               {searchTerm && (
-                <button className={styles.clearSearch} onClick={() => setSearchTerm("")}>
+                <button className={styles.clearSearch} onClick={() => setSearchTerm("")} aria-label="Clear search">
                   <X size={14} />
                 </button>
               )}
             </div>
 
-            <div className={styles.filtersGroup}>
-              <div className={styles.filterItem}>
-                <label className={styles.filterLabel}>Risk Tier:</label>
-                <select
-                  className={styles.filterSelect}
-                  value={riskFilter}
-                  onChange={(e) => setRiskFilter(e.target.value)}
-                >
-                  <option value="All">All Tiers</option>
-                  <option value="High">High Risk</option>
-                  <option value="Medium">Medium Risk</option>
-                  <option value="Low">Low Risk</option>
+            <div className={styles.filters}>
+              <label className={styles.filter}>
+                Risk
+                <select className={styles.select} value={riskFilter} onChange={(e) => setRiskFilter(e.target.value)}>
+                  <option value="All">All</option>
+                  <option value="High">High</option>
+                  <option value="Medium">Medium</option>
+                  <option value="Low">Low</option>
                 </select>
-              </div>
-
-              <div className={styles.filterItem}>
-                <label className={styles.filterLabel}>Segment:</label>
-                <select
-                  className={styles.filterSelect}
-                  value={segmentFilter}
-                  onChange={(e) => setSegmentFilter(e.target.value)}
-                >
-                  <option value="All">All Segments</option>
-                  {availableSegments.map((s) => (
-                    <option key={s} value={s}>
-                      {s}
-                    </option>
-                  ))}
+              </label>
+              <label className={styles.filter}>
+                Segment
+                <select className={styles.select} value={segmentFilter} onChange={(e) => setSegmentFilter(e.target.value)}>
+                  <option value="All">All</option>
+                  {availableSegments.map((s) => <option key={s} value={s}>{s}</option>)}
                 </select>
-              </div>
-
-              <div className={styles.filterItem}>
-                <label className={styles.filterLabel}>Status:</label>
-                <select
-                  className={styles.filterSelect}
-                  value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value)}
-                >
-                  <option value="All">All Statuses</option>
-                  <option value="not_contacted">Not Contacted</option>
-                  <option value="email_sent">Email Sent</option>
-                  <option value="call_scheduled">Call Scheduled</option>
-                  <option value="resolved">Resolved</option>
-                </select>
-              </div>
+              </label>
+              {!isRetention && (
+                <label className={styles.filter}>
+                  Status
+                  <select className={styles.select} value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+                    <option value="All">All</option>
+                    {STATUS_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                  </select>
+                </label>
+              )}
+              {filtersActive && <button className={styles.linkBtn} onClick={clearFilters}>Clear filters</button>}
             </div>
+
+            <span className={styles.resultCount}>
+              {filtered.length.toLocaleString()} {filtersActive ? "matching" : "customers"}
+            </span>
           </div>
         )}
 
-        {/* Main Table Section */}
-        <main className={styles.tableSection}>
-          {loading && <TableSkeleton rows={10} />}
-          {error && <ErrorBanner message={error} onRetry={fetchCustomers} />}
+        {loading && <TableSkeleton rows={10} />}
+        {error && <ErrorBanner title="We couldn't load customer information." message={error} onRetry={refresh} />}
 
-          {!loading && !error && filteredCustomers.length === 0 && customers.length > 0 && (
-            <p className={styles.empty}>
-              No customer records match the selected filter criteria.
-            </p>
-          )}
+        {ready && customers.length === 0 && (
+          <EmptyState icon={Users} title="No customers yet" action={
+            <button className="btn btnPrimary" onClick={() => setIsAddModalOpen(true)}>Add customer</button>
+          }>
+            Add a customer to see their churn prediction, or run <code>python seed.py</code> in the backend to load sample data.
+          </EmptyState>
+        )}
 
-          {!loading && !error && paginatedCustomers.length > 0 && (
-            <>
-              <CRMTable
-                customers={paginatedCustomers}
-                onSelectCustomer={onSelectCustomer}
-                onStatusChanged={handleStatusChanged}
-              />
+        {ready && filtered.length === 0 && customers.length > 0 && (
+          <EmptyState icon={SearchX} title="No customers match your current filters."
+            action={<button className="btn" onClick={clearFilters}>Clear filters</button>}>
+            Try a different search, or widen the risk, segment or status filters.
+          </EmptyState>
+        )}
 
-              {/* Pagination */}
-              <div className={styles.paginationBar}>
-                <span className={styles.pageInfo}>
-                  Showing <strong>{((currentPage - 1) * PAGE_SIZE) + 1}</strong>–
-                  <strong>{Math.min(currentPage * PAGE_SIZE, filteredCustomers.length)}</strong> of{" "}
-                  <strong>{filteredCustomers.length.toLocaleString()}</strong> customers
-                </span>
-
-                <div className={styles.pageButtons}>
-                  <button
-                    className={styles.pageBtn}
-                    disabled={currentPage === 1}
-                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                  >
-                    <ChevronLeft size={16} /> Previous
-                  </button>
-
-                  <span className={styles.pageNum}>
-                    Page {currentPage} of {totalPages}
-                  </span>
-
-                  <button
-                    className={styles.pageBtn}
-                    disabled={currentPage >= totalPages}
-                    onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                  >
-                    Next <ChevronRight size={16} />
-                  </button>
-                </div>
-              </div>
-            </>
-          )}
-        </main>
-
-        <footer className={styles.footer}>
-          <span>Neural Nexus CRM · Full Customer Directory</span>
-          <span className={styles.hint}>Click any customer row to open churn context view</span>
-        </footer>
-      </div>
-
-      <AIInsightPanel customers={customers} />
-    </div>
+        {ready && table.page.length > 0 && (
+          <>
+            <CRMTable
+              customers={table.page}
+              onSelectCustomer={onSelectCustomer}
+              onStatusChanged={replaceCustomer}
+              sortField={table.sortField}
+              sortOrder={table.sortOrder}
+              onSort={table.onSort}
+            />
+            <Pagination
+              currentPage={table.currentPage}
+              totalPages={table.totalPages}
+              pageSize={PAGE_SIZE}
+              total={filtered.length}
+              onPageChange={table.setCurrentPage}
+            />
+          </>
+        )}
+      </section>
+    </AppShell>
   );
 }

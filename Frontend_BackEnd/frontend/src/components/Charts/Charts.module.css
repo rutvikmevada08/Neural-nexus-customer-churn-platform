@@ -1,0 +1,27 @@
+.svg { width: 100%; height: auto; display: block; }
+.grid { stroke: var(--line); stroke-width: 1; }
+.axis { font-size: 10px; fill: var(--ink-3); font-family: var(--font); }
+
+.split { display: flex; height: 10px; background: var(--surface-sunk); border-radius: 3px; overflow: hidden; gap: 2px; }
+.split span { display: block; min-width: 0; }
+.legend { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 12px; }
+.legend dt { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--ink-2); }
+.legend dt i { width: 8px; height: 8px; border-radius: 1px; display: inline-block; }
+.legend dd { font-size: 1.1rem; font-weight: 500; margin-top: 2px; }
+.legend dd span { font-size: 0.8rem; font-weight: 400; color: var(--ink-3); margin-left: 4px; }
+
+.barList { list-style: none; display: flex; flex-direction: column; gap: 14px; }
+.barHead { display: flex; justify-content: space-between; gap: 12px; font-size: 0.867rem; color: var(--ink-2); margin-bottom: 5px; }
+.barHead strong { color: var(--ink); font-weight: 500; }
+.barTrack { height: 6px; background: var(--surface-sunk); border-radius: 3px; overflow: hidden; }
+.barTrack div { height: 100%; }
+.barSub { font-size: 0.78rem; color: var(--ink-3); margin-top: 4px; }
+
+.segTable { width: 100%; border-collapse: collapse; font-size: 0.867rem; }
+.segTable th { text-align: left; font-weight: 500; color: var(--ink-3); font-size: 0.78rem; padding: 0 12px 8px 0; border-bottom: 1px solid var(--line); }
+.segTable td { padding: 9px 12px 9px 0; border-bottom: 1px solid var(--line); }
+.segTable tr:last-child td { border-bottom: none; }
+.num { text-align: right; }
+.segTable th.num { text-align: right; }
+.mix { display: flex; height: 8px; gap: 1px; background: var(--surface-sunk); }
+.mix span { display: block; }

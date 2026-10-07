@@ -1,0 +1,8 @@
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: var(--shadow-sm); padding: 16px 20px 18px; display: flex; flex-direction: column; gap: 18px; }
+.title { font-size: 1rem; font-weight: 600; }
+.block { display: flex; flex-direction: column; gap: 8px; }
+.heading { font-size: 0.82rem; font-weight: 500; color: var(--ink-2); }
+.facts { display: flex; flex-direction: column; gap: 12px; padding-top: 14px; border-top: 1px solid var(--line); }
+.facts dt { font-size: 0.8rem; color: var(--ink-3); }
+.facts dd { font-size: 1rem; font-weight: 500; }
+.sub { font-size: 0.8rem; color: var(--ink-2); }

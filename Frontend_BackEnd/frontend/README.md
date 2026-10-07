@@ -70,4 +70,4 @@ uvicorn main:app --reload
 
 - **CRM Table View**: Search 10,000 customers, filter by risk tier, view summary metrics, update retention status inline.
 - **Customer Detail View**: Real-time risk gauge, SHAP drivers with direction arrows, K-Means segment badges.
-- **AI Retention Actions**: Server-side Groq LLM email generation and rep talking point call scripts.
+- **Retention actions**: Draft retention emails and call scripts for each customer (generated server-side).

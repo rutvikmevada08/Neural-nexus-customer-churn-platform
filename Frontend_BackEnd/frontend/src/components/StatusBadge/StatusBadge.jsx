@@ -1,31 +1,33 @@
+import { RISK_LABEL, STATUS_DETAIL, statusLabel } from "../../utils/customers";
 import styles from "./StatusBadge.module.css";
 
-const RISK_CONFIG = {
-  High:   { label: "High",   cls: "high" },
-  Medium: { label: "Medium", cls: "medium" },
-  Low:    { label: "Low",    cls: "low" },
-};
-
-const STATUS_CONFIG = {
-  not_contacted:  { label: "Not Contacted",  cls: "notContacted" },
-  email_sent:     { label: "Email Sent",     cls: "emailSent" },
-  call_scheduled: { label: "Call Scheduled", cls: "callScheduled" },
-  resolved:       { label: "Resolved",       cls: "resolved" },
+const STATUS_CLASS = {
+  not_contacted: "notContacted",
+  email_sent: "contacted",
+  call_scheduled: "inProgress",
+  resolved: "resolved",
 };
 
 /**
- * Displays a coloured pill badge for either a risk tier or a retention status.
- * Pass `type="risk"` or `type="status"` with the corresponding value.
+ * type="risk": a small tinted tag (High / Medium / Low).
+ * type="status": retention status as plain text with a neutral marker; only retained gets a colour.
+ * For status, pass `riskTier` so a high-risk customer who has not been contacted reads "Needs attention".
  */
-export default function StatusBadge({ type, value }) {
-  const config =
-    type === "risk" ? RISK_CONFIG[value] : STATUS_CONFIG[value];
+export default function StatusBadge({ type, value, riskTier }) {
+  if (type === "risk") {
+    const key = (value || "").toLowerCase();
+    const label = RISK_LABEL[key];
+    if (!label) return <span className={styles.unknown}>{value}</span>;
+    return <span className={`${styles.tag} ${styles[key]}`}>{label}</span>;
+  }
 
-  if (!config) return <span className={styles.unknown}>{value}</span>;
-
+  const cls = STATUS_CLASS[value];
+  if (!cls) return <span className={styles.unknown}>{value}</span>;
+  const attention = value === "not_contacted" && (riskTier || "").toLowerCase() === "high";
   return (
-    <span className={`${styles.badge} ${styles[config.cls]}`}>
-      {config.label}
+    <span className={`${styles.status} ${styles[cls]} ${attention ? styles.attention : ""}`} title={STATUS_DETAIL[value]}>
+      <i className={styles.dot} aria-hidden="true" />
+      {statusLabel(value, riskTier)}
     </span>
   );
 }

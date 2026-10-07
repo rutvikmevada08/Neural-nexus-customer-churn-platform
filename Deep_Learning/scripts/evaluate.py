@@ -1,14 +1,6 @@
 """
 evaluate.py
 -----------
-Loads the trained best_model.pt and the held-out test split saved by
-train.py, then computes the full evaluation suite -- at BOTH the default
-0.50 threshold and the threshold tuned on the validation set (stored inside
-the checkpoint's "config") -- so the two are never conflated.
-
-The test set is used exactly once here, purely for reporting: no threshold
-or model-selection decision is made using it.
-
 Outputs:
     outputs/classification_report.txt   - default + tuned threshold report
     outputs/confusion_matrix.png

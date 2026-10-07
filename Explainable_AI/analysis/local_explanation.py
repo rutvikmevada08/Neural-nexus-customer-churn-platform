@@ -1,14 +1,3 @@
-"""
-local_explanation.py
----------------------
-Answers: "Why did the model make this prediction for this particular
-customer?"
-
-Output:
-    outputs/explanations/customer_<id>_local_explanation_<model_key>.json
-    outputs/plots/customer_<id>_waterfall_<model_key>.png
-"""
-
 import json
 
 import numpy as np
@@ -25,28 +14,7 @@ from visualization.plots import save_waterfall
 def explain_prediction(model_key: str, customer: pd.DataFrame = None,
                         customer_index: int = None, top_k: int = 5,
                         save_outputs: bool = True) -> dict:
-    """
-    customer: a single-row raw DataFrame (same schema as Cleaned_dataset.csv,
-              no Churn column). If omitted, customer_index pulls that row
-              straight from the real dataset.
-
-    Returns a JSON-serializable dict:
-        {
-          "customer_index": ...,
-          "model": "xgboost" | "mlp",
-          "prediction": 0 or 1,
-          "probability": float,
-          "base_value": float,
-          "features": [
-             {"feature": ..., "value": ..., "shap_value": ..., "direction": "increases_churn_risk" | "decreases_churn_risk"},
-             ...
-          ],
-          "top_positive_drivers": [...],
-          "top_negative_drivers": [...],
-        }
-    """
     ensure_output_dirs()
-
     if customer is None:
         if customer_index is None:
             raise ValueError("Provide either `customer` or `customer_index`.")

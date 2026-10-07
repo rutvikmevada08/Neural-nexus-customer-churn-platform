@@ -1,11 +1,4 @@
-"""
-tree_explainer.py
-------------------
-shap.TreeExplainer wrapper for the XGBoost model.
-"""
-
 import pandas as pd
-
 import config
 from models.model_loader import load_xgboost_model
 from preprocessing.preprocessing import XGBoostFeatureSchema

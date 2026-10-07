@@ -1,0 +1,8 @@
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: var(--shadow-sm); padding: 16px 20px 12px; }
+.sectionTitle { font-size: 1rem; font-weight: 600; }
+.group { margin-top: 14px; }
+.groupTitle { font-size: 0.8rem; font-weight: 600; color: var(--ink-2); margin-bottom: 2px; }
+.row { display: flex; justify-content: space-between; gap: 16px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 0.875rem; }
+.row:last-child { border-bottom: none; }
+.row dt { color: var(--ink-2); }
+.row dd { font-weight: 500; text-align: right; }

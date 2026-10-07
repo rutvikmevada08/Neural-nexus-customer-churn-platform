@@ -146,7 +146,7 @@ def generate_retention_email(context: dict, model: str = None) -> dict:
             {"role": "user", "content": user_prompt},
         ],
         temperature=0.5,
-        max_tokens=500,
+        max_tokens=1000,
     )
 
     raw_output = response.choices[0].message.content.strip()

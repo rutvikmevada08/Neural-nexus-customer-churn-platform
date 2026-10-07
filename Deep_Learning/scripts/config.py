@@ -3,15 +3,9 @@ config.py
 ---------
 Single place for hyperparameters and run configuration, so they aren't
 scattered as magic numbers across train.py / evaluate.py / predict.py.
-
-Deliberately a plain dataclass (no config framework) -- easy to read,
-easy to override from the CLI, easy to serialize into a checkpoint so
-each saved model records exactly what produced it.
 """
 
 from dataclasses import dataclass, asdict
-
-
 @dataclass
 class Config:
     # --- architecture ---

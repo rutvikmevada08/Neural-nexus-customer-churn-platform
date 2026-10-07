@@ -1,31 +1,5 @@
 """
-predict.py
-----------
-Loads the trained model, the fitted preprocessor, and the tuned decision
-threshold (stored inside best_model.pt's "config"), then scores new, raw
-(unscaled, unencoded) customer records -- the same raw format as the
-original CSV, minus the 'Churn' column.
-
-Two separate, independently-configurable concepts are used:
-  - classification threshold : the probability cutoff used to output a
-                                CHURN / NO CHURN prediction. Tuned on the
-                                validation set in train.py (maximizes F1)
-                                and stored in the checkpoint. Overridable
-                                with --threshold.
-  - risk level                 : a business-facing banding of the raw
-                                probability, independent of the
-                                classification threshold, meant for
-                                prioritizing retention outreach.
-                                    < 0.30            -> Low
-                                    0.30 - 0.60        -> Medium
-                                    > 0.60             -> High
-
-Usage:
-    # Score every row in a CSV of new customers, print + optionally save results
-    python predict.py --input new_customers.csv --output predictions.csv
-
-    # Quickly sanity-check against a few rows sampled from the training CSV
-    python predict.py --input ../Cleaned_dataset.csv --sample 5
+For unseen data to predict
 """
 
 import argparse
@@ -55,12 +29,6 @@ def risk_level(prob: float) -> str:
 
 
 def validate_required_features(df: pd.DataFrame, preprocessor: Preprocessor):
-    """
-    Simple pre-flight check: make sure every column the preprocessor was fit on
-    is present in the incoming data. Raises a clear, actionable error instead of
-    letting a missing column surface as an opaque pandas/model exception deep
-    inside preprocessor.transform().
-    """
     required = set(preprocessor.categorical_cols or []) | set(preprocessor.numeric_cols or [])
     missing = sorted(required - set(df.columns))
     if missing:
@@ -105,11 +73,6 @@ def main(args):
         df = df.sample(n=args.sample, random_state=42).reset_index(drop=True)
 
     true_labels = df[TARGET_COL].copy() if TARGET_COL in df.columns else None
-
-    # Separate CustomerID (or any other ID column) BEFORE preprocessing/validation --
-    # it is a traceability identifier for the retention team, never a model feature.
-    # Preprocessor.transform() would also silently drop it (see model.py), but pulling
-    # it out here keeps the "never enters the network" guarantee explicit and visible.
     id_col_present = next((c for c in ID_COLS if c in df.columns), None)
     customer_ids = df[id_col_present].copy() if id_col_present else None
 
@@ -138,9 +101,6 @@ def main(args):
     })
     if true_labels is not None:
         results["actual_churn"] = true_labels.values
-
-    # Reattach CustomerID last (never touched preprocessing/the model) so the
-    # retention team can map each row back to a specific customer.
     if customer_ids is not None:
         results.insert(0, id_col_present, customer_ids.values)
     else:

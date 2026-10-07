@@ -1,17 +1,10 @@
 """
 model.py
 --------
-Shared code for the Customer Churn Prediction project:
-
 1. ChurnMLP        - the baseline PyTorch model architecture.
 2. Preprocessing    - fitting / saving / loading the encoding + scaling pipeline,
                        so that train.py, evaluate.py, and predict.py all transform
                        raw customer data in EXACTLY the same way.
-
-Keeping this logic in one shared module (instead of copy-pasting it into every
-script) avoids train/serve skew: the biggest source of silent bugs in ML
-projects is when the preprocessing used at inference time doesn't quite match
-what was used at training time.
 """
 
 import json
@@ -53,7 +46,6 @@ class ChurnMLP(nn.Module):
             nn.ReLU(),
             nn.Linear(32, 1),
         )
-
     def forward(self, x):
         return self.network(x)
 
@@ -99,11 +91,6 @@ class Preprocessor:
       - splits raw columns into categorical vs numeric
       - one-hot encodes categorical columns
       - scales numeric + encoded columns with a StandardScaler fit on training data
-
-    This object is fit once (in train.py) and then saved to disk so that
-    evaluate.py and predict.py can load the *exact* same transformation instead
-    of re-deriving it (which could silently drift, e.g. if a rare category is
-    missing from a new batch of data).
     """
 
     def __init__(self):
