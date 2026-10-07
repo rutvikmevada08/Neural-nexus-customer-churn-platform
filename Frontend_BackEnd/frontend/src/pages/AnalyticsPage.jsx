@@ -1,13 +1,12 @@
 import { useEffect, useState, useCallback, useMemo } from "react";
-import { FileText } from "lucide-react";
+import { Sparkles, TrendingUp, AlertTriangle, ShieldAlert, DollarSign, Activity, PieChart, BarChart2 } from "lucide-react";
 import { listCustomers, generateExecutiveInsight } from "../api/client";
 import Sidebar from "../components/Sidebar/Sidebar";
 import StatCard from "../components/StatCard/StatCard";
 import ErrorBanner from "../components/ErrorBanner/ErrorBanner";
 import { TableSkeleton } from "../components/Skeleton/Skeleton";
 import { useToast } from "../components/Toast/ToastContext";
-import { ProbabilityHistogram, RiskSplit, BarList, SegmentRisk } from "../components/Charts/Charts";
-import styles from "./Page.module.css";
+import styles from "./AnalyticsPage.module.css";
 
 export default function AnalyticsPage({ onNavigate }) {
   const [customers, setCustomers] = useState([]);
@@ -47,8 +46,6 @@ export default function AnalyticsPage({ onNavigate }) {
         atRiskRevenue: 0,
         avgMonthlyBill: 0,
         segments: [],
-        segmentRisk: [],
-        avgProbPct: 0,
         drivers: [],
       };
     }
@@ -61,12 +58,16 @@ export default function AnalyticsPage({ onNavigate }) {
     const highCount = highCustomers.length;
     const medCount  = medCustomers.length;
     const lowCount  = lowCustomers.length;
-    const highPct = (highCount/total)*100;
-    const medPct  = (medCount/total)*100;
-    const lowPct  = (lowCount / total)*100;
+
+    const highPct = (highCount / total) * 100;
+    const medPct  = (medCount / total) * 100;
+    const lowPct  = (lowCount / total) * 100;
+
     const sumProb = customers.reduce((acc, c) => acc + (c.churn_probability || 0), 0);
     const avgProb = sumProb / total;
     const retentionRate = (1 - avgProb) * 100;
+
+    // Helper to safely parse features_json
     const getFeatures = (c) => {
       if (!c || !c.features_json) return {};
       if (typeof c.features_json === "object") return c.features_json;
@@ -119,17 +120,6 @@ export default function AnalyticsPage({ onNavigate }) {
       segMap[seg] = (segMap[seg] || 0) + 1;
     });
 
-    const segRisk = {};
-    customers.forEach((c) => {
-      const seg = c.segment_name || "Standard";
-      const r = segRisk[seg] || (segRisk[seg] = { name: seg, total: 0, high: 0, medium: 0, low: 0 });
-      r.total += 1;
-      const t = (c.risk_tier || "").toLowerCase();
-      if (r[t] !== undefined) r[t] += 1;
-    });
-    const segmentRisk = Object.values(segRisk).sort((x, y) => y.total - x.total);
-    const avgProbPct = (avgProb * 100).toFixed(1);
-
     const segments = Object.entries(segMap).map(([name, count]) => ({
       name,
       count,
@@ -148,8 +138,6 @@ export default function AnalyticsPage({ onNavigate }) {
       atRiskRevenue: (rawAtRiskRev / 1000).toFixed(1), // $K
       avgMonthlyBill,
       segments,
-      segmentRisk,
-      avgProbPct,
       drivers,
     };
   }, [customers]);
@@ -166,95 +154,173 @@ export default function AnalyticsPage({ onNavigate }) {
       };
       const res = await generateExecutiveInsight(metrics);
       setAiInsight(res.insight);
-      addToast("Executive summary updated.", "success");
+      addToast("Executive AI Churn Assessment updated via Groq LLM!", "success");
     } catch (err) {
-      addToast(`Could not generate summary: ${err.message}`, "error");
+      addToast(`AI Generation Error: ${err.message}`, "error");
     } finally {
       setLoadingInsight(false);
     }
   };
 
   return (
-    <div className={styles.shell}>
+    <div className={styles.dashboardContainer}>
       <Sidebar activeTab="analytics" onTabSelect={onNavigate} />
 
-      <div className={styles.main}>
+      <div className={styles.mainContent}>
+        {/* Header */}
         <header className={styles.header}>
           <div>
-            <h1 className={styles.title}>Analytics</h1>
+            <h1 className={styles.title}>Analytics & Churn Insights</h1>
             <p className={styles.subtitle}>
-              Risk distribution, segment breakdown and the profile traits most common among high-risk customers.
+              Deep dive into risk distributions, segment breakdowns, and aggregated churn drivers
             </p>
           </div>
-          <div className={styles.actions}>
-            <button className="btn btnPrimary" onClick={handleGenerateAIInsight} disabled={loadingInsight || loading || customers.length === 0}>
-              <FileText size={15} />
-              {loadingInsight ? "Writing summary..." : "Generate executive summary"}
-            </button>
-          </div>
+          <button
+            className={styles.insightBtn}
+            onClick={handleGenerateAIInsight}
+            disabled={loadingInsight || loading}
+          >
+            <Sparkles size={16} style={{ marginRight: 6 }} />
+            {loadingInsight ? "Analyzing dataset…" : "Generate AI Insights"}
+          </button>
         </header>
 
         {loading && <TableSkeleton rows={6} />}
         {error && <ErrorBanner message={error} onRetry={fetchCustomers} />}
 
-        {!loading && !error && customers.length === 0 && (
-          <p className={styles.empty}>No customer data to analyse yet. Seed the backend or add a customer first.</p>
-        )}
-
         {!loading && !error && customers.length > 0 && (
           <>
-            <div className={styles.kpis}>
-              <StatCard title="High-risk share" value={`${analytics.highPct}%`} tone="high" note={`${analytics.highCount.toLocaleString()} customers`} />
-              <StatCard title="Average churn probability" value={`${analytics.avgProbPct}%`} />
-              <StatCard title="Expected retention" value={`${analytics.retentionRate}%`} tone="good" note="1 minus average churn probability" />
-              <StatCard title="Average monthly bill" value={`$${analytics.avgMonthlyBill}`} />
-              <StatCard title="Monthly revenue at risk" value={`$${analytics.atRiskRevenue}K`} note="High-risk, probability-weighted" />
+            {/* Top Stat Cards */}
+            <div className={styles.statsGrid}>
+              <StatCard
+                title="High Risk Churn Rate"
+                value={`${analytics.highPct}%`}
+                variant="highRisk"
+                icon={ShieldAlert}
+                trend="down"
+              />
+              <StatCard
+                title="Avg Monthly Bill"
+                value={`$${analytics.avgMonthlyBill}`}
+                variant="default"
+                icon={DollarSign}
+                trend="up"
+              />
+              <StatCard
+                title="Retention Rate (1 - Churn)"
+                value={`${analytics.retentionRate}%`}
+                variant="resolved"
+                icon={Activity}
+                trend="up"
+              />
+              <StatCard
+                title="At-Risk Recurring Revenue"
+                value={`$${analytics.atRiskRevenue}K/mo`}
+                variant="warn"
+                icon={AlertTriangle}
+                trend="down"
+              />
             </div>
 
+            {/* AI Insight Box Banner */}
             {aiInsight && (
-              <section className={styles.section}>
-                <div className={styles.sectionHead}>
-                  <h2 className={styles.sectionTitle}>Executive summary</h2>
-                  <span className={styles.sectionNote}>Generated from the figures on this page</span>
+              <div className={styles.aiInsightBanner}>
+                <div className={styles.aiIconWrap}>
+                  <Sparkles size={20} />
                 </div>
-                <p className={styles.aiText}>{aiInsight}</p>
-              </section>
+                <div className={styles.aiTextGroup}>
+                  <h4 className={styles.aiTitle}>AI Executive Churn Insight</h4>
+                  <p className={styles.aiBody}>{aiInsight}</p>
+                </div>
+              </div>
             )}
 
-            <div className={styles.twoCol}>
-              <section className={styles.section}>
-                <div className={styles.sectionHead}>
-                  <h2 className={styles.sectionTitle}>Churn probability distribution</h2>
-                  <span className={styles.sectionNote}>{analytics.total.toLocaleString()} customers</span>
+            {/* Main Analytics Grid */}
+            <div className={styles.analyticsGrid}>
+              {/* Card 1: Churn Risk Tier Distribution */}
+              <div className={`${styles.card} glass`}>
+                <div className={styles.cardHeader}>
+                  <h3 className={styles.cardTitle}>
+                    <BarChart2 size={18} style={{ marginRight: 8 }} />
+                    Dataset Churn Risk Distribution
+                  </h3>
+                  <span className={styles.cardBadge}>Real DB Data</span>
                 </div>
-                <ProbabilityHistogram values={customers.map((c) => c.churn_probability)} height={170} />
-              </section>
+                <p className={styles.cardSub}>
+                  Breakdown across {analytics.total.toLocaleString()} customer records in crm.db
+                </p>
 
-              <section className={styles.section}>
-                <div className={styles.sectionHead}>
-                  <h2 className={styles.sectionTitle}>Risk segmentation</h2>
-                  <span className={styles.sectionNote}>High 70% and above, medium 45% to 70%</span>
+                <div className={styles.distBarGroup}>
+                  <div className={styles.distBarTrack}>
+                    <div className={styles.distBarHigh} style={{ width: `${analytics.highPct}%` }} title={`High Risk: ${analytics.highPct}%`} />
+                    <div className={styles.distBarMed}  style={{ width: `${analytics.medPct}%` }}  title={`Medium Risk: ${analytics.medPct}%`} />
+                    <div className={styles.distBarLow}  style={{ width: `${analytics.lowPct}%` }}  title={`Low Risk: ${analytics.lowPct}%`} />
+                  </div>
+                  <div className={styles.distLegend}>
+                    <div className={styles.legendItem}>
+                      <span className={styles.dotHigh} /> High Risk: <strong>{analytics.highPct}%</strong> ({analytics.highCount.toLocaleString()})
+                    </div>
+                    <div className={styles.legendItem}>
+                      <span className={styles.dotMed} /> Medium Risk: <strong>{analytics.medPct}%</strong> ({analytics.medCount.toLocaleString()})
+                    </div>
+                    <div className={styles.legendItem}>
+                      <span className={styles.dotLow} /> Low Risk: <strong>{analytics.lowPct}%</strong> ({analytics.lowCount.toLocaleString()})
+                    </div>
+                  </div>
                 </div>
-                <RiskSplit high={analytics.highCount} medium={analytics.medCount} low={analytics.lowCount} />
-              </section>
-            </div>
+              </div>
 
-            <div className={styles.twoCol}>
-              <section className={styles.section}>
-                <div className={styles.sectionHead}>
-                  <h2 className={styles.sectionTitle}>Traits among high-risk customers</h2>
-                  <span className={styles.sectionNote}>Share of high-risk customers with each trait</span>
+              {/* Card 2: Risk Factor Prevalence */}
+              <div className={`${styles.card} glass`}>
+                <div className={styles.cardHeader}>
+                  <h3 className={styles.cardTitle}>
+                    <TrendingUp size={18} style={{ marginRight: 8 }} />
+                    Risk Factor Prevalence
+                  </h3>
+                  <span className={styles.cardBadge}>Dataset Profiles</span>
                 </div>
-                <BarList items={analytics.drivers.map((d) => ({ label: d.label, value: d.pct }))} tone="var(--ink-2)" />
-              </section>
+                <p className={styles.cardSub}>Common risk attributes observed across High-Risk accounts based on customer profile patterns</p>
 
-              <section className={styles.section}>
-                <div className={styles.sectionHead}>
-                  <h2 className={styles.sectionTitle}>Risk by segment</h2>
-                  <span className={styles.sectionNote}>Segments from K-Means clustering</span>
+                <div className={styles.driversList}>
+                  {analytics.drivers.map((drv) => (
+                    <div key={drv.label} className={styles.driverItem}>
+                      <div className={styles.driverRow}>
+                        <span className={styles.driverLabel}>{drv.label}</span>
+                        <span className={styles.driverVal}>{drv.pct}%</span>
+                      </div>
+                      <div className={styles.driverBarTrack}>
+                        <div className={styles.driverBarFill} style={{ width: `${drv.pct}%` }} />
+                      </div>
+                    </div>
+                  ))}
                 </div>
-                <SegmentRisk rows={analytics.segmentRisk} />
-              </section>
+              </div>
+
+              {/* Card 3: Customers by Segment */}
+              <div className={`${styles.card} glass`}>
+                <div className={styles.cardHeader}>
+                  <h3 className={styles.cardTitle}>
+                    <PieChart size={18} style={{ marginRight: 8 }} />
+                    Customers by K-Means Segment
+                  </h3>
+                  <span className={styles.cardBadge}>Clustering</span>
+                </div>
+
+                <div className={styles.segmentsList}>
+                  {analytics.segments.map((seg, idx) => (
+                    <div key={seg.name} className={styles.segRow}>
+                      <div className={styles.segInfo}>
+                        <span className={styles.segIndex}>#{idx + 1}</span>
+                        <span className={styles.segName}>{seg.name}</span>
+                      </div>
+                      <div className={styles.segCountWrap}>
+                        <span className={styles.segCount}>{seg.count.toLocaleString()}</span>
+                        <span className={styles.segPct}>({seg.pct}%)</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
           </>
         )}

@@ -2,7 +2,7 @@
 .env
 .env.local
 *.env
-.env.production
+
 # Databases & local runtime data
 *.db
 *.sqlite
@@ -20,5 +20,3 @@ venv/
 node_modules/
 dist/
 .vite/
-
-its for chat.zip

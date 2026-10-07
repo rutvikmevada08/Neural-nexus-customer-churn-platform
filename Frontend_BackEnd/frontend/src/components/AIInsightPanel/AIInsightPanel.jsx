@@ -1,18 +1,16 @@
 import { useMemo } from "react";
-import { RiskSplit } from "../Charts/Charts";
+import { Sparkles, TrendingUp, AlertTriangle, Layers, Activity } from "lucide-react";
 import styles from "./AIInsightPanel.module.css";
 
 /**
- * Portfolio summary rail. Aggregates risk figures from the active `customers` array.
+ * AI Insight Panel — computes real aggregated risk analytics
+ * dynamically from the active `customers` array.
  */
 export default function AIInsightPanel({ customers = [] }) {
   const insights = useMemo(() => {
     if (!customers || customers.length === 0) {
       return {
         total: 0,
-        highCount: 0,
-        medCount: 0,
-        lowCount: 0,
         highPct: 0,
         medPct: 0,
         lowPct: 0,
@@ -49,9 +47,6 @@ export default function AIInsightPanel({ customers = [] }) {
 
     return {
       total,
-      highCount,
-      medCount,
-      lowCount,
       highPct: Math.round((highCount / total) * 100),
       medPct: Math.round((medCount / total) * 100),
       lowPct: Math.round((lowCount / total) * 100),
@@ -63,35 +58,80 @@ export default function AIInsightPanel({ customers = [] }) {
   }, [customers]);
 
   return (
-    <aside className={styles.panel} aria-label="Portfolio summary">
-      <h2 className={styles.title}>Portfolio summary</h2>
+    <aside className={styles.panel}>
+      <div className={styles.header}>
+        <div className={styles.sparkleIcon}>
+          <Sparkles size={16} />
+        </div>
+        <h3 className={styles.title}>AI Insight</h3>
+      </div>
 
-      <section className={styles.block}>
-        <h3 className={styles.heading}>Risk mix</h3>
-        <RiskSplit high={insights.highCount} medium={insights.medCount} low={insights.lowCount} />
-      </section>
-
-      <section className={styles.block}>
-        <h3 className={styles.heading}>Highest concentration of risk</h3>
-        <p className={styles.segmentName}>{insights.topRiskSegment}</p>
-        <p className={styles.subtext}>
-          {insights.topSegmentPct}% of high-risk customers belong to this segment.
-        </p>
-      </section>
-
-      <section className={styles.block}>
-        <h3 className={styles.heading}>Retention coverage</h3>
-        <dl className={styles.metrics}>
-          <div>
-            <dt>Contacted</dt>
-            <dd>{insights.engagementRate}%</dd>
+      <div className={styles.section}>
+        <p className={styles.sectionTitle}>Top Churn Drivers Summary:</p>
+        <div className={styles.insightCard}>
+          <div className={styles.cardRow}>
+            <span className={styles.label}>
+              <Layers size={13} style={{ marginRight: 6 }} /> Top At-Risk Segment
+            </span>
+            <span className={styles.badgeVal}>{insights.topSegmentPct}%</span>
           </div>
-          <div>
-            <dt>Avg churn probability</dt>
-            <dd>{insights.avgRiskScore}%</dd>
+          <p className={styles.segmentName}>{insights.topRiskSegment}</p>
+          <p className={styles.subtext}>
+            Accounts in this cluster carry the highest concentration of high churn risk profiles.
+          </p>
+        </div>
+      </div>
+
+      <div className={styles.section}>
+        <p className={styles.sectionTitle}>Dataset Risk Breakdown:</p>
+
+        <div className={styles.riskItem}>
+          <div className={styles.riskRow}>
+            <span className={styles.riskDotHigh} />
+            <span className={styles.riskLabel}>High Risk ({insights.highPct}%)</span>
+            <span className={styles.riskVal}>{insights.highPct}%</span>
           </div>
-        </dl>
-      </section>
+          <div className={styles.barTrack}>
+            <div className={styles.barHigh} style={{ width: `${insights.highPct}%` }} />
+          </div>
+        </div>
+
+        <div className={styles.riskItem}>
+          <div className={styles.riskRow}>
+            <span className={styles.riskDotMed} />
+            <span className={styles.riskLabel}>Medium Risk ({insights.medPct}%)</span>
+            <span className={styles.riskVal}>{insights.medPct}%</span>
+          </div>
+          <div className={styles.barTrack}>
+            <div className={styles.barMed} style={{ width: `${insights.medPct}%` }} />
+          </div>
+        </div>
+
+        <div className={styles.riskItem}>
+          <div className={styles.riskRow}>
+            <span className={styles.riskDotLow} />
+            <span className={styles.riskLabel}>Low Risk ({insights.lowPct}%)</span>
+            <span className={styles.riskVal}>{insights.lowPct}%</span>
+          </div>
+          <div className={styles.barTrack}>
+            <div className={styles.barLow} style={{ width: `${insights.lowPct}%` }} />
+          </div>
+        </div>
+      </div>
+
+      <div className={styles.section}>
+        <p className={styles.sectionTitle}>Retention Health Metrics:</p>
+        <div className={styles.metricGrid}>
+          <div className={styles.metricBox}>
+            <span className={styles.metricVal}>{insights.engagementRate}%</span>
+            <span className={styles.metricLabel}>Contact Engagement</span>
+          </div>
+          <div className={styles.metricBox}>
+            <span className={styles.metricVal}>{insights.avgRiskScore}%</span>
+            <span className={styles.metricLabel}>Avg Risk Score</span>
+          </div>
+        </div>
+      </div>
     </aside>
   );
 }

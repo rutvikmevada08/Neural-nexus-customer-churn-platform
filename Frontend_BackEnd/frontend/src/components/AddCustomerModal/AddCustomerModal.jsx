@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { UserPlus, AlertTriangle, X } from "lucide-react";
+import { UserPlus, User, CreditCard, Smartphone, Rocket, AlertTriangle, X } from "lucide-react";
 import { createCustomer } from "../../api/client";
 import LoadingSpinner from "../LoadingSpinner/LoadingSpinner";
 import { useToast } from "../Toast/ToastContext";
@@ -61,11 +61,11 @@ export default function AddCustomerModal({ isOpen, onClose, onSuccess }) {
     try {
       const context = await createCustomer(formData);
       const newId = context.prediction.customer_id;
-      addToast(`Customer ${newId} (${formData.name}) added.`, "success");
+      addToast(`Customer ${newId} (${formData.name}) added successfully!`, "success");
       onSuccess(newId);
     } catch (err) {
       setError(err.message || "Failed to create customer.");
-      addToast(`Could not add customer: ${err.message}`, "error");
+      addToast(`Validation Error: ${err.message}`, "error");
     } finally {
       setLoading(false);
     }
@@ -73,17 +73,17 @@ export default function AddCustomerModal({ isOpen, onClose, onSuccess }) {
 
   return (
     <div className={styles.overlay} onClick={onClose}>
-      <div className={styles.modal} role="dialog" aria-modal="true" aria-labelledby="add-customer-title" onClick={(e) => e.stopPropagation()}>
+      <div className={`${styles.modal} glass`} onClick={(e) => e.stopPropagation()}>
         <header className={styles.header}>
           <div className={styles.titleGroup}>
-            <h2 id="add-customer-title" className={styles.title}>
-              Add customer
+            <h2 className={styles.title}>
+              <UserPlus size={20} className={styles.headerIcon} /> Add New Customer
             </h2>
             <p className={styles.subtitle}>
-              Enter the customer details. Their churn prediction, segment and reasons for risk are calculated when you save.
+              Enter customer details to run real-time XGBoost churn risk, K-Means segmentation & SHAP analysis.
             </p>
           </div>
-          <button className={styles.closeBtn} onClick={onClose} disabled={loading} aria-label="Close">
+          <button className={styles.closeBtn} onClick={onClose} disabled={loading} aria-label="Close modal">
             <X size={20} />
           </button>
         </header>
@@ -99,11 +99,11 @@ export default function AddCustomerModal({ isOpen, onClose, onSuccess }) {
             {/* Section 1: Demographics & Personal Info */}
             <div className={styles.section}>
               <h3 className={styles.sectionTitle}>
-                Personal details
+                <User size={16} className={styles.sectionIcon} /> Demographics & Basic Info
               </h3>
               <div className={styles.grid}>
                 <div className={styles.fieldFull}>
-                  <label className={styles.label}>Full name</label>
+                  <label className={styles.label}>Full Name *</label>
                   <input
                     type="text"
                     name="name"
@@ -130,7 +130,7 @@ export default function AddCustomerModal({ isOpen, onClose, onSuccess }) {
                 </div>
 
                 <div className={styles.field}>
-                  <label className={styles.label}>Marital status</label>
+                  <label className={styles.label}>Marital Status</label>
                   <select name="MaritalStatus" value={formData.MaritalStatus} onChange={handleChange} className={styles.select} disabled={loading}>
                     <option value="Single">Single</option>
                     <option value="Married">Married</option>
@@ -155,7 +155,7 @@ export default function AddCustomerModal({ isOpen, onClose, onSuccess }) {
                 </div>
 
                 <div className={styles.field}>
-                  <label className={styles.label}>Income group</label>
+                  <label className={styles.label}>Income Group</label>
                   <select name="IncomeGroup" value={formData.IncomeGroup} onChange={handleChange} className={styles.select} disabled={loading}>
                     <option value="Low">Low</option>
                     <option value="Lower-Mid">Lower-Mid</option>
@@ -187,7 +187,7 @@ export default function AddCustomerModal({ isOpen, onClose, onSuccess }) {
                 </div>
 
                 <div className={styles.field}>
-                  <label className={styles.label}>City type</label>
+                  <label className={styles.label}>City Type</label>
                   <select name="CityType" value={formData.CityType} onChange={handleChange} className={styles.select} disabled={loading}>
                     <option value="Urban">Urban</option>
                     <option value="Suburban">Suburban</option>
@@ -200,11 +200,11 @@ export default function AddCustomerModal({ isOpen, onClose, onSuccess }) {
             {/* Section 2: Contract & Billing Info */}
             <div className={styles.section}>
               <h3 className={styles.sectionTitle}>
-                Plan and billing
+                <CreditCard size={16} className={styles.sectionIcon} /> Contract & Billing Details
               </h3>
               <div className={styles.grid}>
                 <div className={styles.field}>
-                  <label className={styles.label}>Contract term</label>
+                  <label className={styles.label}>Contract Term</label>
                   <select name="ContractType" value={formData.ContractType} onChange={handleChange} className={styles.select} disabled={loading}>
                     <option value="Month-to-Month">Month-to-Month</option>
                     <option value="One Year">One Year</option>
@@ -213,7 +213,7 @@ export default function AddCustomerModal({ isOpen, onClose, onSuccess }) {
                 </div>
 
                 <div className={styles.field}>
-                  <label className={styles.label}>Plan type</label>
+                  <label className={styles.label}>Plan Type</label>
                   <select name="PlanType" value={formData.PlanType} onChange={handleChange} className={styles.select} disabled={loading}>
                     <option value="Postpaid">Postpaid</option>
                     <option value="Prepaid">Prepaid</option>
@@ -221,7 +221,7 @@ export default function AddCustomerModal({ isOpen, onClose, onSuccess }) {
                 </div>
 
                 <div className={styles.field}>
-                  <label className={styles.label}>Internet service</label>
+                  <label className={styles.label}>Internet Service</label>
                   <select name="InternetType" value={formData.InternetType} onChange={handleChange} className={styles.select} disabled={loading}>
                     <option value="Fiber">Fiber</option>
                     <option value="5G">5G</option>
@@ -231,7 +231,7 @@ export default function AddCustomerModal({ isOpen, onClose, onSuccess }) {
                 </div>
 
                 <div className={styles.field}>
-                  <label className={styles.label}>Monthly value (₹)</label>
+                  <label className={styles.label}>Monthly Bill ($)</label>
                   <input type="number" step="0.01" min="0" name="MonthlyCharges" value={formData.MonthlyCharges} onChange={handleChange} className={styles.input} required disabled={loading} />
                 </div>
 
@@ -264,7 +264,7 @@ export default function AddCustomerModal({ isOpen, onClose, onSuccess }) {
             {/* Section 3: Add-on Services & Initial Satisfaction */}
             <div className={styles.section}>
               <h3 className={styles.sectionTitle}>
-                Plans, Addons & Initial CSAT
+                <Smartphone size={16} className={styles.sectionIcon} /> Plans, Addons & Initial CSAT
               </h3>
               <div className={styles.grid}>
                 <div className={styles.field}>
@@ -300,7 +300,7 @@ export default function AddCustomerModal({ isOpen, onClose, onSuccess }) {
                 </div>
 
                 <div className={styles.field}>
-                  <label className={styles.label}>Family plan</label>
+                  <label className={styles.label}>Family Plan</label>
                   <select name="FamilyPlan" value={formData.FamilyPlan} onChange={handleChange} className={styles.select} disabled={loading}>
                     <option value="No">No</option>
                     <option value="Yes">Yes</option>
@@ -308,7 +308,7 @@ export default function AddCustomerModal({ isOpen, onClose, onSuccess }) {
                 </div>
 
                 <div className={styles.field}>
-                  <label className={styles.label}>Satisfaction score (1-5)</label>
+                  <label className={styles.label}>Initial CSAT Rating (1-5)</label>
                   <input type="number" step="0.1" min="1.0" max="5.0" name="CustomerSatisfactionScore" value={formData.CustomerSatisfactionScore} onChange={handleChange} className={styles.input} required disabled={loading} />
                 </div>
               </div>
@@ -322,10 +322,10 @@ export default function AddCustomerModal({ isOpen, onClose, onSuccess }) {
             </button>
             <button type="submit" className={styles.submitBtn} disabled={loading}>
               {loading ? (
-                <LoadingSpinner size="sm" label="Calculating churn prediction" />
+                <LoadingSpinner size="sm" label="Running Prediction Pipeline..." />
               ) : (
                 <>
-                  <span>Save and run prediction</span>
+                  <Rocket size={16} /> <span>Save & Run Prediction</span>
                 </>
               )}
             </button>

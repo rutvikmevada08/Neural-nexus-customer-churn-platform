@@ -1,41 +1,58 @@
-import { useState, useCallback } from "react";
-import { ChevronUp, ChevronDown, ChevronsUpDown, ChevronRight } from "lucide-react";
+import { useState, useCallback, useMemo } from "react";
+import { ArrowUpDown, ChevronUp, ChevronDown } from "lucide-react";
 import { updateStatus } from "../../api/client";
 import StatusBadge from "../StatusBadge/StatusBadge";
 import AvatarBadge from "../AvatarBadge/AvatarBadge";
 import { useToast } from "../Toast/ToastContext";
-import { STATUS_OPTIONS, formatDate, money, monthlyValue, planOf } from "../../utils/customers";
 import styles from "./CRMTable.module.css";
 
-const COLUMNS = [
-  { field: "name", label: "Customer" },
-  { field: "risk_tier", label: "Risk" },
-  { field: "churn_probability", label: "Churn probability" },
-  { field: "plan", label: "Plan" },
-  { field: "monthly_value", label: "Monthly value", numeric: true },
-  { field: "last_contacted_at", label: "Last contact" },
-  { field: "retention_status", label: "Status" },
-];
+
+const STATUS_OPTIONS = ["not_contacted", "email_sent", "call_scheduled", "resolved"];
 
 /**
- * Customer table. Sorting is controlled by the page (sortField / sortOrder / onSort) so the
- * order applies to the whole filtered list rather than only the visible page.
+ * CRM Table — lists customers, allows sorting by column headers,
+ * inline status updates with toasts, and row clicks for detail view.
  */
-export default function CRMTable({ customers, onSelectCustomer, onStatusChanged, sortField, sortOrder, onSort }) {
+export default function CRMTable({ customers, onSelectCustomer, onStatusChanged }) {
   const [updatingId, setUpdatingId] = useState(null);
+  const [sortField, setSortField] = useState("churn_probability");
+  const [sortOrder, setSortOrder] = useState("desc");
   const { addToast } = useToast();
+
+  const handleSort = (field) => {
+    if (sortField === field) {
+      setSortOrder((prev) => (prev === "asc" ? "desc" : "asc"));
+    } else {
+      setSortField(field);
+      setSortOrder(field === "churn_probability" ? "desc" : "asc");
+    }
+  };
+
+  const sortedCustomers = useMemo(() => {
+    return [...customers].sort((a, b) => {
+      let valA = a[sortField];
+      let valB = b[sortField];
+
+      if (typeof valA === "string") {
+        valA = valA.toLowerCase();
+        valB = (valB || "").toLowerCase();
+      }
+
+      if (valA < valB) return sortOrder === "asc" ? -1 : 1;
+      if (valA > valB) return sortOrder === "asc" ? 1 : -1;
+      return 0;
+    });
+  }, [customers, sortField, sortOrder]);
 
   const handleStatusChange = useCallback(
     async (customerId, newStatus) => {
-      if (!newStatus) return;
-      const label = STATUS_OPTIONS.find(([v]) => v === newStatus)?.[1] ?? newStatus;
       setUpdatingId(customerId);
       try {
         const updated = await updateStatus(customerId, newStatus);
         onStatusChanged(updated);
-        addToast(`Status changed to "${label}".`, "success");
+        addToast(`Status updated to "${newStatus.replace(/_/g, " ")}"`, "success");
       } catch (err) {
-        addToast(`Could not update status: ${err.message}`, "error");
+        addToast(`Failed to update status: ${err.message}`, "error");
       } finally {
         setUpdatingId(null);
       }
@@ -43,11 +60,18 @@ export default function CRMTable({ customers, onSelectCustomer, onStatusChanged,
     [onStatusChanged, addToast]
   );
 
-  const ariaSort = (field) => (sortField === field ? (sortOrder === "asc" ? "ascending" : "descending") : "none");
+  const formatDate = (iso) => {
+    if (!iso) return <span className={styles.na}>—</span>;
+    return new Date(iso).toLocaleDateString("en-GB", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    });
+  };
 
-  const SortIcon = ({ field }) => {
-    if (sortField !== field) return <ChevronsUpDown size={12} className={styles.sortDim} />;
-    return sortOrder === "asc" ? <ChevronUp size={12} /> : <ChevronDown size={12} />;
+  const renderSortArrow = (field) => {
+    if (sortField !== field) return <span className={styles.sortDim}>⇅</span>;
+    return <span className={styles.sortActive}>{sortOrder === "asc" ? "▲" : "▼"}</span>;
   };
 
   return (
@@ -55,75 +79,88 @@ export default function CRMTable({ customers, onSelectCustomer, onStatusChanged,
       <table className={styles.table}>
         <thead>
           <tr>
-            {COLUMNS.map((col) => (
-              <th key={col.field} aria-sort={ariaSort(col.field)} className={`${col.numeric ? styles.numHead : ""} ${col.field === "name" ? styles.stickyCol : ""}`}>
-                <button className={`${styles.sortBtn} ${col.numeric ? styles.sortBtnNum : ""}`} onClick={() => onSort(col.field)}>
-                  {col.label} <SortIcon field={col.field} />
-                </button>
-              </th>
-            ))}
-            <th><span className={styles.plainHead}>Action</span></th>
+            <th onClick={() => handleSort("customer_id")} className={styles.sortableHead}>
+              Customer ID {renderSortArrow("customer_id")}
+            </th>
+            <th onClick={() => handleSort("name")} className={styles.sortableHead}>
+              Name {renderSortArrow("name")}
+            </th>
+            <th onClick={() => handleSort("risk_tier")} className={styles.sortableHead}>
+              Risk Tier {renderSortArrow("risk_tier")}
+            </th>
+            <th onClick={() => handleSort("churn_probability")} className={styles.sortableHead}>
+              Churn % {renderSortArrow("churn_probability")}
+            </th>
+            <th onClick={() => handleSort("segment_name")} className={styles.sortableHead}>
+              Segment {renderSortArrow("segment_name")}
+            </th>
+            <th onClick={() => handleSort("retention_status")} className={styles.sortableHead}>
+              Status {renderSortArrow("retention_status")}
+            </th>
+            <th onClick={() => handleSort("last_contacted_at")} className={styles.sortableHead}>
+              Last Contacted {renderSortArrow("last_contacted_at")}
+            </th>
+            <th>Actions</th>
           </tr>
         </thead>
         <tbody>
-          {customers.map((c) => {
-            const last = formatDate(c.last_contacted_at);
-            const value = monthlyValue(c);
-            const plan = planOf(c);
-            return (
-              <tr key={c.customer_id} className={styles.row} onClick={() => onSelectCustomer(c.customer_id, c)}>
-                <td className={styles.stickyCol}>
-                  <div className={styles.nameCell}>
-                    <AvatarBadge name={c.name} size={30} />
-                    <div className={styles.nameStack}>
-                      <button
-                        className={styles.nameLink}
-                        onClick={(e) => { e.stopPropagation(); onSelectCustomer(c.customer_id, c); }}
-                      >
-                        {c.name}
-                      </button>
-                      <span className={styles.cid}>{c.customer_id}</span>
-                    </div>
+          {sortedCustomers.map((c) => (
+            <tr
+              key={c.customer_id}
+              className={styles.row}
+              onClick={() => onSelectCustomer(c.customer_id)}
+              title="Click to view full customer detail"
+            >
+              <td>
+                <span className={styles.cid}>{c.customer_id}</span>
+              </td>
+              <td className={styles.nameCell}>
+                <AvatarBadge name={c.name} size={26} />
+                <span className={styles.name}>{c.name}</span>
+              </td>
+
+              <td>
+                <StatusBadge type="risk" value={c.risk_tier} />
+              </td>
+              <td>
+                <div className={styles.probCell}>
+                  <span className={`${styles.prob} ${styles[`prob${c.risk_tier}`]}`}>
+                    {(c.churn_probability * 100).toFixed(2)}%
+                  </span>
+                  <div className={styles.miniBarTrack}>
+                    <div
+                      className={`${styles.miniBarFill} ${styles[`bg${c.risk_tier}`]}`}
+                      style={{ width: `${Math.round(c.churn_probability * 100)}%` }}
+                    />
                   </div>
-                </td>
-                <td><StatusBadge type="risk" value={c.risk_tier} /></td>
-                <td>
-                  <div className={styles.probCell}>
-                    <span className={styles.prob}>{(c.churn_probability * 100).toFixed(0)}%</span>
-                    <div className={styles.track} aria-hidden="true">
-                      <div className={`${styles.fill} ${styles[`bg${c.risk_tier}`] || ""}`} style={{ width: `${Math.round(c.churn_probability * 100)}%` }} />
-                    </div>
-                  </div>
-                </td>
-                <td className={styles.muted}>{plan || <span className={styles.na}>Not recorded</span>}</td>
-                <td className={styles.num}>{value === null ? <span className={styles.na}>Not recorded</span> : money(value)}</td>
-                <td className={styles.date}>{last || <span className={styles.na}>No contact yet</span>}</td>
-                <td><StatusBadge type="status" value={c.retention_status} riskTier={c.risk_tier} /></td>
-                <td onClick={(e) => e.stopPropagation()}>
-                  <div className={styles.actionCell}>
-                    <select
-                      id={`status-select-${c.customer_id}`}
-                      className={styles.statusSelect}
-                      aria-label={`Update retention status for ${c.name}`}
-                      value=""
-                      disabled={updatingId === c.customer_id}
-                      onChange={(e) => handleStatusChange(c.customer_id, e.target.value)}
-                    >
-                      <option value="">Update status</option>
-                      {STATUS_OPTIONS.filter(([v]) => v !== c.retention_status).map(([value, label]) => (
-                        <option key={value} value={value}>{label}</option>
-                      ))}
-                    </select>
-                    <button className={styles.openBtn} onClick={() => onSelectCustomer(c.customer_id, c)} aria-label={`Open ${c.name}`}>
-                      <ChevronRight size={16} />
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            );
-          })}
+                </div>
+              </td>
+
+              <td className={styles.segment}>{c.segment_name}</td>
+              <td>
+                <StatusBadge type="status" value={c.retention_status} />
+              </td>
+              <td className={styles.date}>{formatDate(c.last_contacted_at)}</td>
+              <td onClick={(e) => e.stopPropagation()}>
+                <select
+                  id={`status-select-${c.customer_id}`}
+                  className={styles.statusSelect}
+                  value={c.retention_status}
+                  disabled={updatingId === c.customer_id}
+                  onChange={(e) => handleStatusChange(c.customer_id, e.target.value)}
+                >
+                  {STATUS_OPTIONS.map((s) => (
+                    <option key={s} value={s}>
+                      {s.replace(/_/g, " ")}
+                    </option>
+                  ))}
+                </select>
+              </td>
+            </tr>
+          ))}
         </tbody>
       </table>
     </div>
   );
 }
+

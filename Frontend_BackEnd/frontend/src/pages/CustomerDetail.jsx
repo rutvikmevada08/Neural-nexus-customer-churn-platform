@@ -1,46 +1,35 @@
-import { useEffect, useState, useCallback, useRef } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { ArrowLeft } from "lucide-react";
-import { getCustomerContext, listCustomers, updateStatus } from "../api/client";
-import AppShell from "../components/AppShell/AppShell";
-import CustomerHeader from "../components/CustomerHeader/CustomerHeader";
+import { getCustomerContext } from "../api/client";
+import Sidebar from "../components/Sidebar/Sidebar";
 import RiskCard from "../components/RiskCard/RiskCard";
 import FactorsList from "../components/FactorsList/FactorsList";
-import NextStep from "../components/NextStep/NextStep";
 import SegmentCard from "../components/SegmentCard/SegmentCard";
 import EmailPreview from "../components/EmailPreview/EmailPreview";
 import CallScriptPreview from "../components/CallScriptPreview/CallScriptPreview";
 import ErrorBanner from "../components/ErrorBanner/ErrorBanner";
 import { DetailSkeleton } from "../components/Skeleton/Skeleton";
-import ProfileList from "../components/ProfileList/ProfileList";
-import { useToast } from "../components/Toast/ToastContext";
-import { STATUS_OPTIONS } from "../utils/customers";
-import styles from "./Page.module.css";
+import LogoIcon from "../components/LogoIcon/LogoIcon";
+import styles from "./CustomerDetail.module.css";
 
 /**
- * Customer record: who they are, how likely they are to leave and why, what to do next,
- * and drafts for the outreach.
+ * Customer detail view — shown when user selects a customer from CRM table/directory.
  * Props:
  *   customerId: string
- *   customer: optional list record (name, status, features) passed from the table
- *   activeTab / onNavigate: sidebar state; onBack: return to the previous list
+ *   onBack: () => void
  */
-export default function CustomerDetail({ customerId, customer: initialCustomer, activeTab = "customers", onNavigate, onBack }) {
-  const [context, setContext] = useState(null);
-  const [customer, setCustomer] = useState(initialCustomer || null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [updating, setUpdating] = useState(false);
-  const [emailSignal, setEmailSignal] = useState(0);
-  const [callSignal, setCallSignal] = useState(0);
-  const actionsRef = useRef(null);
-  const { addToast } = useToast();
+export default function CustomerDetail({ customerId, onBack }) {
+  const [context, setContext]   = useState(null);
+  const [loading, setLoading]   = useState(true);
+  const [error, setError]       = useState(null);
 
   const fetchContext = useCallback(async () => {
     setLoading(true);
     setError(null);
     setContext(null);
     try {
-      setContext(await getCustomerContext(customerId));
+      const data = await getCustomerContext(customerId);
+      setContext(data);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -50,87 +39,58 @@ export default function CustomerDetail({ customerId, customer: initialCustomer, 
 
   useEffect(() => { fetchContext(); }, [fetchContext]);
 
-  // A customer opened right after creation has no list record yet; look it up so the profile can render.
-  useEffect(() => {
-    if (customer) return;
-    let alive = true;
-    listCustomers()
-      .then((all) => { if (alive) setCustomer(all.find((c) => c.customer_id === customerId) || null); })
-      .catch(() => {});
-    return () => { alive = false; };
-  }, [customer, customerId]);
-
-  const handleStatusChange = async (status) => {
-    if (!status || status === customer?.retention_status) return;
-    const label = STATUS_OPTIONS.find(([v]) => v === status)?.[1] ?? status;
-    setUpdating(true);
-    try {
-      setCustomer(await updateStatus(customerId, status));
-      addToast(`Status changed to "${label}".`, "success");
-    } catch (err) {
-      addToast(`Could not update status: ${err.message}`, "error");
-    } finally {
-      setUpdating(false);
-    }
-  };
-
-  const goToActions = (setSignal) => {
-    setSignal((n) => n + 1);
-    actionsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-  };
-
   return (
-    <AppShell activeTab={activeTab} onNavigate={onNavigate}>
-      <nav className={styles.crumbs} aria-label="Breadcrumb">
-        <button id="btn-back" className={styles.crumbBtn} onClick={onBack}>
-          <ArrowLeft size={14} /> Back to list
-        </button>
-        <span aria-hidden="true">/</span>
-        <span>{customer?.name || customerId}</span>
-      </nav>
+    <div className={styles.dashboardContainer}>
+      {/* Sidebar Navigation */}
+      <Sidebar activeTab="customers" onTabSelect={onBack} />
 
-      <CustomerHeader customerId={customerId} customer={customer} riskTier={context?.prediction?.risk_tier} />
+      {/* Main Content Area */}
+      <div className={styles.mainContent}>
+        {/* Top nav / breadcrumb */}
+        <header className={styles.header}>
+          <button id="btn-back" className={styles.backBtn} onClick={onBack}>
+            <ArrowLeft size={15} style={{ marginRight: 6 }} /> Back to CRM
+          </button>
+          <div className={styles.headerTitle}>
+            <LogoIcon size={24} />
+            <span className={styles.brandName}>Neural Nexus CRM</span>
+            <span className={styles.separator}>/</span>
+            <span className={styles.customerId}>{customerId}</span>
+          </div>
+        </header>
 
-      {loading && <DetailSkeleton />}
-      {error && (
-        <section className={styles.panel}>
-          <ErrorBanner title="We couldn't load this customer's risk details." message={error} onRetry={fetchContext} />
-        </section>
-      )}
+        {loading && <DetailSkeleton />}
+        {error   && <ErrorBanner message={error} onRetry={fetchContext} />}
 
-      {context && (
-        <>
-          <div className={styles.detailGrid}>
-            <div className={styles.col}>
-              <RiskCard prediction={context.prediction} />
-              <FactorsList explanation={context.explanation} prediction={context.prediction} />
-              <NextStep
-                context={context}
-                status={customer?.retention_status ?? "not_contacted"}
-                updating={updating || !customer}
-                onGenerateEmail={() => goToActions(setEmailSignal)}
-                onPrepareCall={() => goToActions(setCallSignal)}
-                onStatusChange={handleStatusChange}
-              />
+        {context && (
+          <div className={styles.detailBody}>
+            {/* Top row: 2-column rebalanced risk summary + SHAP factors */}
+            <div className={styles.topRow}>
+              <div className={styles.leftCol}>
+                <RiskCard prediction={context.prediction} />
+                <SegmentCard segment={context.segment} />
+              </div>
+              <div className={styles.rightCol}>
+                <FactorsList explanation={context.explanation} />
+              </div>
             </div>
-            <div className={styles.col}>
-              <SegmentCard segment={context.segment} />
-              <ProfileList customer={customer} />
+
+            {/* Bottom section: Retention Actions */}
+            <div className={styles.actionsSection}>
+              <h2 className={styles.sectionTitle}>RETENTION ACTIONS</h2>
+              <div className={styles.actionsRow}>
+                <div className={styles.actionCard}>
+                  <EmailPreview customerId={customerId} />
+                </div>
+                <div className={styles.actionCard}>
+                  <CallScriptPreview customerId={customerId} />
+                </div>
+              </div>
             </div>
           </div>
-
-          <div className={styles.actionGrid} ref={actionsRef} style={{ scrollMarginTop: 16 }}>
-            <EmailPreview customerId={customerId} customerName={customer?.name} startSignal={emailSignal} />
-            <CallScriptPreview
-              customerId={customerId}
-              customerName={customer?.name}
-              context={context}
-              retentionStatus={customer?.retention_status}
-              startSignal={callSignal}
-            />
-          </div>
-        </>
-      )}
-    </AppShell>
+        )}
+      </div>
+    </div>
   );
 }
+

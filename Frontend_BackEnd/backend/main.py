@@ -18,33 +18,12 @@ from dotenv import load_dotenv
 
 # Load .env file (GROQ_API_KEY lives here — never committed to git)
 load_dotenv()
-from database import engine, Base, SessionLocal
+
+from database import engine, Base
 from routers import customers, generate
 
 # Create all tables defined in models.py if they don't exist yet
 Base.metadata.create_all(bind=engine)
-from db_models import Customer
-
-
-def ensure_database_seeded():
-    db = SessionLocal()
-    try:
-        customer_count = db.query(Customer).count()
-
-        if customer_count == 0:
-            print("No customers found. Automatically seeding demo data...")
-            from seed import seed
-            seed(10000)
-            print("Automatic database seeding completed.")
-        else:
-            print(f"Database already contains {customer_count:,} customers.")
-    except Exception as e:
-        print(f"Database seeding failed: {e}")
-    finally:
-        db.close()
-
-
-ensure_database_seeded()
 
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -74,19 +53,9 @@ async def validation_exception_handler(request, exc: RequestValidationError):
 # ─── CORS ─────────────────────────────────────────────────────────────────────
 # Locked to the Vite dev server only. Do NOT widen to "*" — that would expose
 # the API to any origin once deployed.
-frontend_url = os.environ.get("FRONTEND_URL", "").strip()
-
-allowed_origins = [
-    "http://localhost:5173",
-    "http://127.0.0.1:5173",
-]
-
-if frontend_url:
-    allowed_origins.append(frontend_url)
-
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=allowed_origins,
+    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
     allow_credentials=True,
     allow_methods=["GET", "POST", "PATCH"],
     allow_headers=["*"],

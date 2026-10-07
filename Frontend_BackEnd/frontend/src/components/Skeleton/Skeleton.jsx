@@ -7,7 +7,7 @@ export function Skeleton({ width, height, borderRadius, style }) {
       style={{
         width: width || "100%",
         height: height || "20px",
-        borderRadius: borderRadius || "var(--r-sm)",
+        borderRadius: borderRadius || "var(--radius-sm)",
         ...style,
       }}
     />

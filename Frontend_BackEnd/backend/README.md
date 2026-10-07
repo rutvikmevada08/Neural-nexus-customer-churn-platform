@@ -10,7 +10,7 @@ FastAPI backend with SQLite database, real ML/DL model bridge, SHAP explainabili
 | Database | SQLite (via SQLAlchemy ORM) |
 | Models | XGBoost (`xgboost.pkl`), PyTorch MLP (`best_model.pt`), K-Means (`kmeans.pkl`) |
 | Explainability | SHAP (`shap.TreeExplainer`) |
-| LLM Generator | Groq API (`openai/gpt-oss-120b`) |
+| LLM Generator | Groq API (`groq/compound-mini`) |
 | Python | 3.10+ |
 
 ## Quick Setup Guide

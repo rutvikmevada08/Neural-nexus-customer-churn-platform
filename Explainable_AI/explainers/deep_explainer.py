@@ -1,3 +1,13 @@
+"""
+deep_explainer.py
+------------------
+shap.DeepExplainer wrapper for the PyTorch MLP (best_model.pt), falling
+back to shap.GradientExplainer only if DeepExplainer fails to build (e.g.
+due to an unsupported layer combination in the installed SHAP/PyTorch
+version pairing — BatchNorm + Dropout in ChurnMLPImproved can occasionally
+trip DeepExplainer's op-overriding).
+"""
+
 import pandas as pd
 import torch
 

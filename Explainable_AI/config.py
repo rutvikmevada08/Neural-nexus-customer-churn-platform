@@ -1,3 +1,28 @@
+"""
+config.py
+---------
+Single place for every path the SHAP layer needs. Every path here points at
+an artifact that ALREADY EXISTS in the project (verified by inspection) —
+nothing is assumed or invented.
+
+Layout assumed (relative to the repo root):
+
+    Neural-nexus-customer-churn-platform/
+    ├── data/
+    │   └── Cleaned_dataset.csv              <- real training data (reused as SHAP background)
+    ├── Deep_Learning/
+    │   ├── scripts/model.py                 <- ChurnMLP / ChurnMLPImproved / Preprocessor (REUSED, not copied)
+    │   └── models/
+    │       ├── best_model.pt                <- the actual "mlp.pt" artifact (trained checkpoint)
+    │       └── preprocessor.pkl             <- fitted Preprocessor for the MLP
+    └── Explainable_AI/                      <- this module
+        ├── xgboost.pkl                      <- uploaded XGBoost artifact (verified against Cleaned_dataset.csv)
+        └── models/xgboost_feature_names.json
+
+If your real repo places things elsewhere, change ONLY the constants below —
+nothing downstream should need to know about file layout.
+"""
+
 from pathlib import Path
 
 # --------------------------------------------------------------------------- #

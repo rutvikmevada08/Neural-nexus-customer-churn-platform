@@ -99,7 +99,7 @@ export async function createCustomer(customerData) {
 }
 
 /**
- * Generate an executive summary of portfolio churn risk (server-side LLM call).
+ * Generate AI Executive Churn Assessment via Groq LLM.
  * Returns: { insight: string }
  */
 export async function generateExecutiveInsight(metrics) {

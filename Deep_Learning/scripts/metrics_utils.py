@@ -23,6 +23,16 @@ from sklearn.metrics import (
 
 
 def compute_pos_weight(y_train):
+    """
+    pos_weight for nn.BCEWithLogitsLoss, computed from TRAINING labels only:
+
+        pos_weight = (# negative) / (# positive)
+
+    This up-weights the minority (Churn) class in the loss so the model is
+    penalized more for missing a churner, directly targeting the low churn
+    recall seen in the baseline. Must never be computed from val/test data,
+    since that would leak class-balance information used for model fitting.
+    """
     y_train = np.asarray(y_train)
     n_pos = (y_train == 1).sum()
     n_neg = (y_train == 0).sum()
@@ -35,7 +45,10 @@ def metrics_at_threshold(y_true, probs, threshold):
     """Precision/recall/F1/F2/accuracy/specificity/balanced_accuracy for one threshold.
 
     F2 weights recall higher than precision. Specificity (true-negative rate) and
-    balanced_accuracy = (recall + specificity) / 2 are included
+    balanced_accuracy = (recall + specificity) / 2 are included because plain
+    `accuracy` is misleading on an imbalanced target like Churn -- a model that
+    always predicts "No" still scores ~74% accuracy here without catching a
+    single churner. Balanced accuracy makes that failure mode visible.
     """
     y_true = np.asarray(y_true)
     preds = (probs >= threshold).astype(int)
@@ -67,6 +80,11 @@ def best_threshold_by(sweep_df, metric="f1"):
 
 
 def threshold_for_recall_target(sweep_df, target_recall):
+    """
+    Among thresholds achieving at least `target_recall`, return the one with the
+    highest threshold (i.e. best precision among those meeting the recall bar).
+    Falls back to the closest achievable recall if the target is never reached.
+    """
     meets_target = sweep_df[sweep_df["recall"] >= target_recall]
     if len(meets_target) > 0:
         return meets_target.loc[meets_target["threshold"].idxmax()]
