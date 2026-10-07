@@ -1,0 +1,8 @@
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: var(--shadow-sm); padding: 16px 0 6px; }
+.title { font-size: 1rem; font-weight: 600; padding: 0 20px 10px; }
+.list { list-style: none; }
+.item { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "name date" "status status"; gap: 2px 12px; width: 100%; text-align: left; background: none; border: none; border-top: 1px solid var(--line); padding: 11px 20px; }
+.item:hover { background: #F8F9FB; }
+.name { grid-area: name; font-size: 0.9rem; font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.date { grid-area: date; font-size: 0.8rem; color: var(--ink-3); }
+.item > :last-child { grid-area: status; font-size: 0.82rem; }
