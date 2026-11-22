@@ -1,15 +1,3 @@
-"""
-main.py
-
-FastAPI application entry point for the Neural Nexus CRM backend.
-
-Responsibilities:
-  - Initialise the SQLite database tables on startup
-  - Load the GROQ_API_KEY from the .env file
-  - Mount the customers and generate routers
-  - Configure CORS to allow only the local Vite dev server
-"""
-
 import os
 
 from fastapi import FastAPI

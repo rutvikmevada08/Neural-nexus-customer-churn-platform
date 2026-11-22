@@ -1,28 +1,13 @@
-"""
-routers/customers.py
-
-Handles all customer-related API routes:
-  GET  /customers               → list all from DB, ordered by churn_probability desc
-  GET  /customers/{id}/context  → real SHAP + segment context for the detail view
-  PATCH /customers/{id}/status  → update retention_status + last_contacted_at
-"""
-
 import json
 from datetime import datetime, timezone
-
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
-
 from database import get_db
 from db_models import Customer
 from schemas import CustomerOut, StatusUpdate, CustomerContext, NewCustomerCreate
-
 from mock_shap_data import get_full_customer_context
-
 router = APIRouter(prefix="/customers", tags=["customers"])
-
 ALLOWED_STATUSES = {"not_contacted", "email_sent", "call_scheduled", "resolved"}
-
 DEFAULT_CUSTOMER_FEATURES = {
     # Usage & Activity
     "MonthlyCallMinutes": 200.0,
@@ -81,11 +66,6 @@ def _generate_new_customer_id(db: Session) -> str:
 
 @router.get("", response_model=list[CustomerOut])
 def list_customers(limit: int = 100, offset: int = 0, db: Session = Depends(get_db)):
-    """
-    Return customers ordered by churn probability (highest risk first).
-    Defaults to limit=100 for API safety when called without parameters.
-    Pass limit=10000 to fetch full dataset records.
-    """
     query = db.query(Customer).order_by(Customer.churn_probability.desc())
     if limit is not None:
         query = query.offset(offset).limit(limit)

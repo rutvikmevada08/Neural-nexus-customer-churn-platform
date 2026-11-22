@@ -1,28 +1,3 @@
-"""
-train.py
---------
-Trains the Customer Churn MLP end-to-end.
-
-  1. Load the cleaned dataset.
-  2. Verify it (shape, missing values, duplicates, class balance).
-  3. Split into Train (70%) / Validation (15%) / Test (15%) - stratified.
-  4. Fit preprocessing (one-hot encoding + StandardScaler) on TRAIN ONLY.
-  5. Train the MLP with Adam + BCEWithLogitsLoss (optionally class-weighted),
-     with early stopping on validation loss.
-  6. Tune the decision threshold on the VALIDATION set (never on test).
-  7. Save:
-       - a checkpoint every few epochs -> models/checkpoints/
-       - the best model (lowest validation loss) -> models/best_model.pt
-       - the fitted preprocessor -> models/preprocessor.pkl
-       - the held-out test split -> models/test_data.pt
-       - loss_curve.png / accuracy_curve.png -> outputs/
-
-Usage:
-    python train.py --data_path ../Cleaned_dataset.csv --epochs 40
-    python train.py --no_improved_arch                 # use the original plain MLP
-    python train.py --no_class_weighting                # plain BCE, no pos_weight
-"""
-
 import argparse
 import copy
 import random

@@ -97,11 +97,6 @@ export async function createCustomer(customerData) {
     body: JSON.stringify(customerData),
   });
 }
-
-/**
- * Generate an executive summary of portfolio churn risk (server-side LLM call).
- * Returns: { insight: string }
- */
 export async function generateExecutiveInsight(metrics) {
   return apiFetch("/customers/executive-insight", {
     method: "POST",
