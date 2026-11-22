@@ -7,7 +7,9 @@
  * Base URL is pulled from the Vite env var, with a safe fallback for dev.
  */
 
-const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://127.0.0.1:8000";
+const BASE_URL = (
+  import.meta.env.VITE_API_BASE_URL ?? "http://127.0.0.1:8000"
+).replace(/\/+$/, "");
 
 /**
  * Shared fetch wrapper — throws a structured Error on non-2xx responses.
